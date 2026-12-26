@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 const PROFILE_STORAGE_KEY = 'adisetu_farm_profile_v1';
 const HISTORY_STORAGE_KEY = 'adisetu_farm_history_v1';
@@ -62,6 +63,9 @@ function safeReadJson(key, fallback) {
 const FarmContext = createContext();
 
 export const FarmProvider = ({ children }) => {
+  const [user, setUser] = useState(null);
+  const [syncStatus, setSyncStatus] = useState(isSupabaseConfigured ? 'local' : 'local-only');
+
   const [profile, setProfile] = useState(() => ({
     ...DEFAULT_PROFILE,
     ...safeReadJson(PROFILE_STORAGE_KEY, {}),
@@ -72,6 +76,7 @@ export const FarmProvider = ({ children }) => {
     return Array.isArray(saved) && saved.length > 0 ? saved : STARTER_HISTORY;
   });
 
+  // Always persist offline-first to localStorage
   useEffect(() => {
     try {
       localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
@@ -88,16 +93,111 @@ export const FarmProvider = ({ children }) => {
     }
   }, [history]);
 
+  // Pull cloud profile & logs when a Supabase user signs in
+  const syncFromCloud = useCallback(async (userId) => {
+    if (!supabase || !userId) return;
+    setSyncStatus('syncing');
+    try {
+      const [{ data: cloudProfile }, { data: cloudLogs }] = await Promise.all([
+        supabase
+          .from('farm_profiles')
+          .select('district, primary_crop, land_size_acres, soil_type')
+          .eq('user_id', userId)
+          .maybeSingle(),
+        supabase
+          .from('farm_logs')
+          .select('id, district, log_type, tag, title, description, created_at')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false })
+          .limit(60),
+      ]);
+
+      if (cloudProfile) {
+        setProfile((prev) => ({
+          ...prev,
+          district: cloudProfile.district || prev.district,
+          crop: cloudProfile.primary_crop || prev.crop,
+          landSize: String(cloudProfile.land_size_acres ?? prev.landSize),
+          soilType: cloudProfile.soil_type || prev.soilType,
+        }));
+      }
+
+      if (Array.isArray(cloudLogs) && cloudLogs.length > 0) {
+        setHistory(
+          cloudLogs.map((row) => ({
+            id: row.id,
+            dateLabel: new Date(row.created_at).toLocaleDateString('en-IN', {
+              day: 'numeric',
+              month: 'short',
+            }),
+            timestamp: new Date(row.created_at).getTime(),
+            tag: row.tag || 'Farmer Journal',
+            type: row.log_type || 'note',
+            title: row.title,
+            desc: row.description || '',
+          }))
+        );
+      }
+      setSyncStatus('synced');
+    } catch (err) {
+      console.warn('[Supabase Sync] Using local cache:', err.message);
+      setSyncStatus('local');
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!supabase) return;
+
+    supabase.auth.getSession().then(({ data }) => {
+      const sessionUser = data?.session?.user || null;
+      setUser(sessionUser);
+      if (sessionUser) syncFromCloud(sessionUser.id);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      const nextUser = session?.user || null;
+      setUser(nextUser);
+      if (nextUser) syncFromCloud(nextUser.id);
+      else setSyncStatus('local');
+    });
+
+    return () => {
+      listener?.subscription?.unsubscribe();
+    };
+  }, [syncFromCloud]);
+
   const updateProfile = (patch) => {
-    setProfile((prev) => ({ ...prev, ...patch }));
+    setProfile((prev) => {
+      const next = { ...prev, ...patch };
+      if (supabase && user) {
+        supabase
+          .from('farm_profiles')
+          .upsert(
+            {
+              user_id: user.id,
+              district: next.district,
+              primary_crop: next.crop,
+              land_size_acres: Number(next.landSize) || 2.5,
+              soil_type: next.soilType,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: 'user_id' }
+          )
+          .then(({ error }) => {
+            if (error) console.warn('[Supabase Profile Save]:', error.message);
+          });
+      }
+      return next;
+    });
   };
 
   const addHistoryEntry = ({ tag = 'Farmer Journal', type = 'note', title, desc }) => {
     if (!title) return;
     const now = new Date();
     const dateLabel = now.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    const tempId = `log_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     const entry = {
-      id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      id: tempId,
       dateLabel,
       timestamp: Date.now(),
       tag,
@@ -106,11 +206,46 @@ export const FarmProvider = ({ children }) => {
       desc: desc || 'Logged directly into farm timeline.',
     };
     setHistory((prev) => [entry, ...prev].slice(0, 60));
+
+    if (supabase && user) {
+      supabase
+        .from('farm_logs')
+        .insert({
+          user_id: user.id,
+          district: profile.district,
+          log_type: type,
+          tag,
+          title,
+          description: entry.desc,
+        })
+        .select('id')
+        .single()
+        .then(({ data, error }) => {
+          if (error) {
+            console.warn('[Supabase Log Save]:', error.message);
+          } else if (data?.id) {
+            setHistory((prev) =>
+              prev.map((item) => (item.id === tempId ? { ...item, id: data.id } : item))
+            );
+          }
+        });
+    }
+
     return entry;
   };
 
   const removeHistoryEntry = (id) => {
     setHistory((prev) => prev.filter((item) => item.id !== id));
+    if (supabase && user && /^[0-9a-f-]{36}$/i.test(String(id))) {
+      supabase
+        .from('farm_logs')
+        .delete()
+        .eq('id', id)
+        .eq('user_id', user.id)
+        .then(({ error }) => {
+          if (error) console.warn('[Supabase Log Delete]:', error.message);
+        });
+    }
   };
 
   const clearHistory = () => {
@@ -126,6 +261,9 @@ export const FarmProvider = ({ children }) => {
         addHistoryEntry,
         removeHistoryEntry,
         clearHistory,
+        user,
+        syncStatus,
+        isSupabaseConfigured,
       }}
     >
       {children}
@@ -140,4 +278,3 @@ export const useFarm = () => {
   }
   return ctx;
 };
-
