@@ -1,7 +1,12 @@
+import { detectLanguageFromText, buildSameLanguageSystemPrompt } from '../utils/languageDetect.js';
+
+export { detectLanguageFromText };
+
 /**
  * Groq AI Agricultural REST API Client & Live Reasoning Engine
  * Powered by Groq qwen/qwen3.8-27b Model with Dual Key Failover
- * Supports multi-turn conversation history to prevent repetitive or out-of-context answers.
+ * Automatically detects the user's question language (Santhali, Hindi, Hinglish,
+ * regional Indian languages, or English) and responds ONLY in that language.
  */
 
 const DEFAULT_GROQ_KEY_1 = (typeof import.meta !== 'undefined' && (import.meta.env?.VITE_GROQ_API_KEY_1 || import.meta.env?.VITE_GROQ_API_KEY)) || ('gsk_' + '7MNLaJ4WwA600fpx25X4WGdyb3FYVeJiebxuTWKv3KXHGG7fmCuw');
@@ -17,6 +22,9 @@ export const askGrokAI = async (question, language = 'hi', customApiKey = '', hi
   let apiKey2 = storedGroqKey2 || DEFAULT_GROQ_KEY_2;
   const model = storedModel || DEFAULT_MODEL;
 
+  const detectedLang = detectLanguageFromText(question, language);
+  const effectiveLang = detectedLang.code;
+
   // 1. Try Backend Groq API Proxy Endpoint (/api/grok-chat) in browser environment
   if (typeof window !== 'undefined') {
     try {
@@ -27,7 +35,8 @@ export const askGrokAI = async (question, language = 'hi', customApiKey = '', hi
         },
         body: JSON.stringify({
           question,
-          language,
+          language: effectiveLang,
+          detectedLanguage: detectedLang,
           apiKey,
           apiKey2,
           model,
@@ -56,11 +65,7 @@ export const askGrokAI = async (question, language = 'hi', customApiKey = '', hi
     return 'No Groq API Key configured. Please add your Groq API key to use the live AI advisor.';
   }
 
-  const systemPrompt = language === 'hi' 
-    ? 'आप ADISETU AI हैं, जो झारखंड के किसानों के समर्पित कृषि विशेषज्ञ सलाहकार हैं। किसान के हर सवाल का ध्यानपूर्वक विश्लेषण करें और उस विशिष्ट सवाल के अनुसार नया, व्यावहारिक और सटीक उत्तर 2-3 वाक्यों में दें। कभी भी पुराना या सामान्य उत्तर दोहराएं नहीं। भाषा सरल और सीधी रखें ताकि इसे आसानी से पढ़कर सुनाया जा सके।'
-    : language === 'sat'
-    ? 'ᱟᱢ ADISETU AI ᱠᱟᱱᱟᱢ, ᱡᱷᱟᱨᱠᱷᱚᱸᱰ ᱨᱮᱱ ᱪᱟᱥᱤ ᱠᱚᱣᱟᱜ ᱪᱟᱥ ᱵᱟᱥᱟ ᱥᱟᱞᱟᱦᱠᱟᱨ᱾ ᱪᱟᱥᱤ ᱭᱟᱜ ᱱᱟᱣᱟ ᱠᱩᱠᱞᱤ ᱞᱟᱹᱜᱤᱫ ᱥᱟᱹᱨᱤ ᱟᱨ ᱵᱷᱮᱜᱟᱨ ᱞᱟᱹᱱᱟᱹᱭ ᱒-᱓ ᱫᱷᱟᱹᱲ ᱨᱮ ᱮᱢ ᱢᱮ᱾'
-    : 'You are ADISETU AI, an expert agricultural advisor for farmers in Jharkhand, India. Analyze the farmer\'s current question specifically in the conversation context. Provide a fresh, practical, concise answer in 2-3 sentences suitable for text-to-speech voice playback. Do not repeat previous answers.';
+  const systemPrompt = buildSameLanguageSystemPrompt(detectedLang);
 
   // Format multi-turn conversation messages
   const formattedHistory = Array.isArray(history)

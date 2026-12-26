@@ -1,209 +1,305 @@
 import React from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { Mic, Camera, MapPin, Sprout, ArrowRight, ShieldAlert, Sparkles, CheckCircle2, CloudRain, AlertTriangle, Activity } from 'lucide-react';
+import {
+  Mic,
+  Camera,
+  Compass,
+  CloudSun,
+  Layers,
+  BookOpen,
+  MapPin,
+  History,
+  ArrowRight,
+  CheckCircle2,
+  AlertTriangle,
+  CloudRain,
+  ShieldAlert,
+  Activity,
+  ChevronRight,
+  Sparkles
+} from 'lucide-react';
 
 export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
   const { t } = useLanguage();
 
+  const mainActions = [
+    {
+      id: 'voice',
+      title: t('btnSpeak'),
+      subtitle: 'Ask in English, Hindi or Santhali using your voice',
+      icon: Mic,
+      accent: 'bg-forest text-harvest-amber',
+      ring: 'hover:border-forest',
+      badge: 'Voice First',
+      onClick: onMicClick,
+    },
+    {
+      id: 'scan',
+      title: t('navScan'),
+      subtitle: 'Take a photo of a leaf to detect disease instantly',
+      icon: Camera,
+      accent: 'bg-leaf text-paper',
+      ring: 'hover:border-leaf',
+      badge: 'AI Vision',
+      onClick: onScanClick,
+    },
+    {
+      id: 'recommend',
+      title: t('navRecommend'),
+      subtitle: 'Find the best crop for your soil, water & season',
+      icon: Compass,
+      accent: 'bg-harvest text-forest-dark',
+      ring: 'hover:border-harvest',
+      badge: 'Smart Plan',
+      onClick: () => onTabChange('recommend'),
+    },
+    {
+      id: 'weather',
+      title: t('navWeather'),
+      subtitle: 'Rain alerts & practical spray timing for your field',
+      icon: CloudSun,
+      accent: 'bg-forest-light text-harvest-amber',
+      ring: 'hover:border-forest-light',
+      badge: '28°C • Rain 36h',
+      onClick: () => onTabChange('weather'),
+    },
+  ];
+
+  const healthItems = [
+    {
+      tab: 'soil',
+      label: t('healthSoil'),
+      value: t('healthSoilVal'),
+      icon: CheckCircle2,
+      iconBg: 'bg-leaf-pale text-leaf',
+      valueColor: 'text-forest',
+    },
+    {
+      tab: 'scan',
+      label: t('healthCrop'),
+      value: t('healthCropVal'),
+      icon: AlertTriangle,
+      iconBg: 'bg-harvest-pale text-harvest',
+      valueColor: 'text-harvest',
+    },
+    {
+      tab: 'weather',
+      label: t('healthWeather'),
+      value: t('healthWeatherVal'),
+      icon: CloudRain,
+      iconBg: 'bg-paper-muted text-forest',
+      valueColor: 'text-forest',
+    },
+    {
+      tab: 'scan',
+      label: t('healthRisk'),
+      value: t('healthRiskVal'),
+      icon: ShieldAlert,
+      iconBg: 'bg-harvest-pale text-harvest',
+      valueColor: 'text-forest',
+    },
+  ];
+
+  const secondaryTools = [
+    {
+      id: 'soil',
+      title: t('navSoil'),
+      desc: 'Understand pH, NPK & red soil fertility',
+      icon: Layers,
+    },
+    {
+      id: 'map',
+      title: t('navMap'),
+      desc: 'District-wise crop insights across Jharkhand',
+      icon: MapPin,
+    },
+    {
+      id: 'knowledge',
+      title: t('navKnowledge'),
+      desc: 'Trusted traditional & organic practices',
+      icon: BookOpen,
+    },
+    {
+      id: 'history',
+      title: t('navHistory'),
+      desc: 'Review past crop scans and notes',
+      icon: History,
+    },
+  ];
+
   return (
-    <section className="py-8 space-y-12">
-      
-      {/* Top Banner: Greeting, Location & Crop Context */}
-      <div className="bg-paper-card rounded-3xl p-6 sm:p-8 border border-paper-dark shadow-soft-natural flex flex-col md:flex-row md:items-center justify-between gap-6">
-        
-        <div>
-          <span className="text-xs font-bold text-harvest uppercase tracking-wider">
-            {t('greeting')}
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-forest mt-0.5">
-            Khunti Agriculture Hub
-          </h2>
-          <p className="text-sm text-charcoal-muted mt-1">
-            Real-time advisory tuned to southern Jharkhand plateau red soils.
-          </p>
-        </div>
+    <section className="space-y-10 pb-6 animate-fadeIn">
 
-        {/* Location & Crop Context Pills */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-paper-muted border border-paper-dark text-sm font-bold text-forest">
-            <MapPin className="w-4 h-4 text-harvest" />
-            <span>{t('locationDefault')}</span>
-          </div>
-
-          <div className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-leaf-pale border border-leaf/40 text-sm font-bold text-forest">
-            <Sprout className="w-4 h-4 text-leaf" />
-            <span>{t('currentCrop')}</span>
-          </div>
-        </div>
-
-      </div>
-
-      {/* GIANT CENTRAL WORKSPACE: "ASK YOUR FARM" */}
-      <div className="relative rounded-4xl bg-gradient-to-b from-forest to-forest-dark p-8 sm:p-12 text-paper text-center shadow-elevated-farm border-4 border-paper-card overflow-hidden">
-        
-        {/* Ambient Wave Background Effect */}
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(245,158,11,0.15)_0,transparent_70%)] pointer-events-none" />
-
-        <div className="relative z-10 max-w-2xl mx-auto space-y-8">
-          
-          <div className="space-y-2">
-            <span className="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-harvest/20 border border-harvest/40 text-harvest-amber text-xs font-extrabold uppercase tracking-widest">
-              <Sparkles className="w-3.5 h-3.5" />
-              Voice-First Farm Intelligence
-            </span>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-paper">
-              {t('askFarmHeading')}
-            </h2>
-            <p className="text-base sm:text-lg text-paper-muted font-medium">
-              {t('askFarmSubtext')}
-            </p>
-          </div>
-
-          {/* GIANT MIC FOCAL BUTTON */}
-          <div className="py-4 flex justify-center">
-            <div className="relative group cursor-pointer" onClick={onMicClick}>
-              
-              {/* Pulsing Outer Rings */}
-              <div className="absolute -inset-4 rounded-full bg-harvest/20 animate-ping pointer-events-none" />
-              <div className="absolute -inset-8 rounded-full bg-leaf/20 animate-pulse pointer-events-none" />
-
-              <button
-                className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-harvest hover:bg-harvest-amber text-forest-dark flex flex-col items-center justify-center shadow-glow-harvest border-4 border-paper transition-all transform group-hover:scale-105 active:scale-95"
-              >
-                <Mic className="w-12 h-12 sm:w-14 sm:h-14 animate-pulse mb-1 text-forest-dark" />
-                <span className="text-xs font-black uppercase tracking-wider text-forest-dark">
-                  {t('btnSpeak')}
-                </span>
-              </button>
-
-            </div>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <button
-              onClick={onMicClick}
-              className="px-6 py-3.5 rounded-2xl bg-paper text-forest font-extrabold text-sm shadow-md flex items-center gap-2 hover:bg-paper-card transition-all"
-            >
-              <Mic className="w-4 h-4 text-harvest" />
-              <span>{t('btnSpeak')}</span>
-            </button>
-
-            <button
-              onClick={onScanClick}
-              className="px-6 py-3.5 rounded-2xl bg-leaf-soft/30 text-paper border border-leaf-soft/50 font-extrabold text-sm shadow-md flex items-center gap-2 hover:bg-leaf-soft/40 transition-all"
-            >
-              <Camera className="w-4 h-4 text-harvest-amber" />
-              <span>{t('btnScanCrop')}</span>
-            </button>
-          </div>
-
-          {/* Quick Question Chips */}
-          <div className="pt-4 space-y-2">
-            <p className="text-xs font-bold text-paper-muted uppercase tracking-wider">
-              Popular Jharkhand Farmer Questions
-            </p>
-            <div className="flex flex-wrap justify-center gap-2">
-              {t('quickQuestions').map((q, idx) => (
-                <button
-                  key={idx}
-                  onClick={onMicClick}
-                  className="px-3.5 py-1.5 rounded-xl bg-forest-light/60 border border-paper-dark/20 text-xs font-semibold text-paper-muted hover:text-paper hover:bg-forest-light transition-all text-left"
-                >
-                  "{q}"
-                </button>
-              ))}
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-      {/* HORIZONTAL FARM HEALTH TIMELINE STRIP */}
+      {/* 1. Primary 4 Easy-Tap Actions */}
       <div className="space-y-4">
-        
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <span className="text-xs font-extrabold text-harvest uppercase tracking-wider">
+              {t('greeting')}
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-black text-forest mt-0.5">
+              What do you need help with today?
+            </h2>
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-charcoal-muted bg-paper-card px-3 py-1.5 rounded-full border border-paper-dark self-start sm:self-auto">
+            <MapPin className="w-3.5 h-3.5 text-harvest" />
+            {t('locationDefault')} • {t('currentCrop')}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {mainActions.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                onClick={item.onClick}
+                className={`group text-left bg-paper-card rounded-3xl p-5 border border-paper-dark shadow-soft-natural card-interactive flex flex-col justify-between gap-4 ${item.ring}`}
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-xs transition-transform group-hover:scale-105 ${item.accent}`}>
+                      <Icon className="w-6 h-6" />
+                    </div>
+                    <span className="text-[11px] font-bold text-charcoal-muted bg-paper-muted px-2.5 py-1 rounded-full">
+                      {item.badge}
+                    </span>
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-extrabold text-forest leading-tight">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs text-charcoal-muted mt-1 leading-relaxed">
+                      {item.subtitle}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1 text-xs font-extrabold text-forest group-hover:text-harvest transition-colors">
+                  <span>Open</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 2. Compact Farm Health Snapshot */}
+      <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-xl font-extrabold text-forest flex items-center gap-2">
+          <h3 className="text-lg sm:text-xl font-extrabold text-forest flex items-center gap-2">
             <Activity className="w-5 h-5 text-harvest" />
             <span>{t('farmHealthTitle')}</span>
           </h3>
-          <span className="text-xs font-bold text-charcoal-muted">
-            Live Streamed • Updated 10m ago
+          <span className="text-[11px] font-bold text-charcoal-muted">
+            Tap any card for details
           </span>
         </div>
 
-        {/* Horizontal Timeline Strip Card */}
-        <div className="bg-paper-card rounded-3xl p-6 border border-paper-dark shadow-soft-natural overflow-x-auto">
-          
-          <div className="min-w-[650px] grid grid-cols-5 gap-4 relative">
-            
-            {/* Connecting Horizontal Pipeline Line */}
-            <div className="absolute top-1/2 left-8 right-8 h-1 bg-paper-muted -translate-y-1/2 -z-0" />
-
-            {/* 1. Soil */}
-            <div 
-              onClick={() => onTabChange('soil')}
-              className="relative z-10 bg-paper p-4 rounded-2xl border border-paper-dark hover:border-leaf cursor-pointer transition-all hover:scale-105 group"
-            >
-              <div className="w-9 h-9 rounded-xl bg-leaf-pale text-leaf flex items-center justify-center mb-3 group-hover:bg-leaf group-hover:text-paper transition-colors">
-                <CheckCircle2 className="w-5 h-5" />
-              </div>
-              <p className="text-xs font-bold text-charcoal-muted uppercase">{t('healthSoil')}</p>
-              <p className="text-sm font-black text-forest mt-0.5">{t('healthSoilVal')}</p>
-            </div>
-
-            {/* 2. Crop */}
-            <div 
-              onClick={() => onTabChange('scan')}
-              className="relative z-10 bg-paper p-4 rounded-2xl border border-harvest/40 hover:border-harvest cursor-pointer transition-all hover:scale-105 group"
-            >
-              <div className="w-9 h-9 rounded-xl bg-harvest-pale text-harvest flex items-center justify-center mb-3 group-hover:bg-harvest group-hover:text-forest-dark transition-colors">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <p className="text-xs font-bold text-charcoal-muted uppercase">{t('healthCrop')}</p>
-              <p className="text-sm font-black text-harvest mt-0.5">{t('healthCropVal')}</p>
-            </div>
-
-            {/* 3. Weather */}
-            <div 
-              onClick={() => onTabChange('weather')}
-              className="relative z-10 bg-paper p-4 rounded-2xl border border-paper-dark hover:border-forest cursor-pointer transition-all hover:scale-105 group"
-            >
-              <div className="w-9 h-9 rounded-xl bg-paper-muted text-forest flex items-center justify-center mb-3 group-hover:bg-forest group-hover:text-paper transition-colors">
-                <CloudRain className="w-5 h-5" />
-              </div>
-              <p className="text-xs font-bold text-charcoal-muted uppercase">{t('healthWeather')}</p>
-              <p className="text-sm font-black text-forest mt-0.5">{t('healthWeatherVal')}</p>
-            </div>
-
-            {/* 4. Risk */}
-            <div 
-              onClick={() => onTabChange('scan')}
-              className="relative z-10 bg-paper p-4 rounded-2xl border border-paper-dark hover:border-harvest cursor-pointer transition-all hover:scale-105 group"
-            >
-              <div className="w-9 h-9 rounded-xl bg-harvest-pale text-harvest flex items-center justify-center mb-3">
-                <ShieldAlert className="w-5 h-5" />
-              </div>
-              <p className="text-xs font-bold text-charcoal-muted uppercase">{t('healthRisk')}</p>
-              <p className="text-sm font-black text-forest mt-0.5">{t('healthRiskVal')}</p>
-            </div>
-
-            {/* 5. Action */}
-            <div 
-              onClick={() => onTabChange('scan')}
-              className="relative z-10 bg-forest text-paper p-4 rounded-2xl border border-forest-light cursor-pointer transition-all hover:scale-105 group shadow-md"
-            >
-              <div className="w-9 h-9 rounded-xl bg-harvest text-forest-dark flex items-center justify-center mb-3">
-                <ArrowRight className="w-5 h-5" />
-              </div>
-              <p className="text-xs font-bold text-harvest-amber uppercase">{t('healthAction')}</p>
-              <p className="text-xs font-extrabold text-paper mt-0.5 leading-snug">{t('healthActionVal')}</p>
-            </div>
-
-          </div>
-
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {healthItems.map((item, idx) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={idx}
+                onClick={() => onTabChange(item.tab)}
+                className="text-left bg-paper-card p-4 rounded-2xl border border-paper-dark shadow-xs card-interactive flex flex-col gap-2"
+              >
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${item.iconBg}`}>
+                  <Icon className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-[11px] font-bold text-charcoal-muted uppercase tracking-wide">
+                    {item.label}
+                  </p>
+                  <p className={`text-sm font-black mt-0.5 leading-snug ${item.valueColor}`}>
+                    {item.value}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
         </div>
 
+        {/* Highlighted Recommended Action Banner */}
+        <button
+          onClick={() => onTabChange('weather')}
+          className="w-full text-left bg-forest text-paper rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-soft-natural hover:bg-forest-light transition-colors"
+        >
+          <div className="flex items-start sm:items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-harvest text-forest-dark flex items-center justify-center shrink-0">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-[11px] font-extrabold text-harvest-amber uppercase tracking-wider">
+                {t('healthAction')}
+              </p>
+              <p className="text-sm sm:text-base font-bold text-paper mt-0.5">
+                {t('healthActionVal')}
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-1 text-xs font-extrabold text-harvest-amber shrink-0">
+            <span>View Weather</span>
+            <ChevronRight className="w-4 h-4" />
+          </span>
+        </button>
+      </div>
+
+      {/* 3. Quick Questions Strip */}
+      <div className="bg-paper-card rounded-3xl p-5 sm:p-6 border border-paper-dark shadow-soft-natural space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-base sm:text-lg font-extrabold text-forest">
+            Popular Questions Farmers Ask
+          </h3>
+          <button
+            onClick={onMicClick}
+            className="text-xs font-extrabold text-harvest hover:underline shrink-0"
+          >
+            Ask your own →
+          </button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {t('quickQuestions').map((q, idx) => (
+            <button
+              key={idx}
+              onClick={onMicClick}
+              className="px-3.5 py-2 rounded-xl bg-paper hover:bg-leaf-pale border border-paper-dark hover:border-leaf text-xs font-semibold text-forest transition-all text-left flex items-center gap-2"
+            >
+              <Mic className="w-3.5 h-3.5 text-harvest shrink-0" />
+              <span>{q}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 4. Explore More Farm Tools */}
+      <div className="space-y-4">
+        <h3 className="text-lg sm:text-xl font-extrabold text-forest">
+          More Farm Tools
+        </h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {secondaryTools.map((tool) => {
+            const Icon = tool.icon;
+            return (
+              <button
+                key={tool.id}
+                onClick={() => onTabChange(tool.id)}
+                className="text-left bg-paper-card p-4 rounded-2xl border border-paper-dark shadow-xs card-interactive flex items-center gap-3.5 group"
+              >
+                <div className="w-11 h-11 rounded-xl bg-paper-muted text-forest group-hover:bg-forest group-hover:text-harvest-amber flex items-center justify-center shrink-0 transition-colors">
+                  <Icon className="w-5 h-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-extrabold text-forest truncate">{tool.title}</p>
+                  <p className="text-xs text-charcoal-muted line-clamp-1 mt-0.5">{tool.desc}</p>
+                </div>
+                <ChevronRight className="w-4 h-4 text-charcoal-muted group-hover:text-forest shrink-0" />
+              </button>
+            );
+          })}
+        </div>
       </div>
 
     </section>

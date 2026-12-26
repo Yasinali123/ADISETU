@@ -26,6 +26,8 @@
 
   --font-sans: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Devanagari', 'Noto Sans Ol Chiki', sans-serif;
   --font-editorial: 'Plus Jakarta Sans', 'Georgia', serif;
+  --text-xxs: 0.6875rem;
+  --text-xxs--line-height: 1rem;
 }
 
 html {
@@ -109,16 +111,56 @@ h1, h2, h3, h4, h5, h6 {
 .animate-wave-4 { animation: barWave 1.2s infinite ease-in-out 0.15s; }
 .animate-wave-5 { animation: barWave 1.2s infinite ease-in-out 0.35s; }
 
+/* Smooth UI animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scan {
+  0%, 100% { top: 6%; }
+  50% { top: 88%; }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-slideUp {
+  animation: slideUp 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-scan-line {
+  animation: scan 2.8s ease-in-out infinite;
+}
+
 /* Custom box shadow utilities */
 .shadow-soft-natural {
   box-shadow: 0 4px 20px -2px rgba(22, 46, 34, 0.08);
 }
 .shadow-elevated-farm {
-  box-shadow: 0 12px 32px -4px rgba(22, 46, 34, 0.12);
+  box-shadow: 0 12px 32px -4px rgba(22, 46, 34, 0.14);
 }
 .shadow-glow-harvest {
-  box-shadow: 0 0 24px rgba(245, 158, 11, 0.3);
+  box-shadow: 0 0 24px rgba(245, 158, 11, 0.32);
 }
 .shadow-glow-mic {
-  box-shadow: 0 0 32px rgba(74, 124, 89, 0.4);
+  box-shadow: 0 0 32px rgba(74, 124, 89, 0.42);
+}
+
+/* Consistent interactive card polish */
+.card-interactive {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px -6px rgba(22, 46, 34, 0.12);
+}
+.card-interactive:active {
+  transform: scale(0.99);
 }

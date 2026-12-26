@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { askGrokAI } from '../../api/grokApi';
+import { askGrokAI, detectLanguageFromText } from '../../api/grokApi';
 import { Mic, Volume2, Sparkles, X, Send, Trash2, User, AlertCircle } from 'lucide-react';
 
 export const VoiceAgentWidget = ({ onOpenVoiceTab }) => {
@@ -182,21 +182,24 @@ export const VoiceAgentWidget = ({ onOpenVoiceTab }) => {
     setWidgetError('');
 
     try {
+      const detectedQueryLang = detectLanguageFromText(cleanQuery, lang);
       // Pass full widget conversation history for tailored context
-      const answer = await askGrokAI(cleanQuery, lang, '', chatList);
+      const answer = await askGrokAI(cleanQuery, detectedQueryLang.code, '', chatList);
+      const detectedAnswerLang = detectLanguageFromText(answer, detectedQueryLang.code);
       
       const aiMsg = {
         id: 'w_a_' + Date.now(),
         role: 'assistant',
-        content: answer
+        content: answer,
+        lang: detectedAnswerLang.code
       };
 
       setChatList(prev => [...prev, aiMsg]);
       setAiAnswer(answer);
       setIsProcessing(false);
 
-      // Play voice audio response
-      playAudioResponse(answer);
+      // Play voice audio response in the exact same detected language
+      playAudioResponse(answer, detectedAnswerLang.code);
     } catch (e) {
       console.error('[Widget Query Error]:', e);
       setIsProcessing(false);
@@ -207,7 +210,7 @@ export const VoiceAgentWidget = ({ onOpenVoiceTab }) => {
   return (
     <>
       {/* Floating Trigger Button */}
-      <div className="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-40">
+      <div className="fixed bottom-6 right-6 z-40">
         <button
           onClick={toggleWidget}
           className="group relative flex items-center gap-3 bg-gradient-to-r from-forest to-forest-dark text-paper p-3.5 sm:px-5 sm:py-3.5 rounded-full shadow-elevated-farm border-2 border-harvest hover:scale-105 active:scale-95 transition-all duration-300"

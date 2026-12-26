@@ -68,8 +68,21 @@ export const LanguageProvider = ({ children }) => {
   const fallbackWebSpeech = (textToSpeak, speakLang) => {
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
+      const langMap = {
+        hi: 'hi-IN',
+        sat: 'hi-IN',
+        bn: 'bn-IN',
+        or: 'or-IN',
+        ta: 'ta-IN',
+        te: 'te-IN',
+        kn: 'kn-IN',
+        ml: 'ml-IN',
+        gu: 'gu-IN',
+        pa: 'pa-IN',
+        en: 'en-IN',
+      };
       const utterance = new SpeechSynthesisUtterance(textToSpeak);
-      utterance.lang = speakLang === 'hi' ? 'hi-IN' : 'en-US';
+      utterance.lang = langMap[speakLang] || 'en-IN';
       utterance.rate = 0.9;
       
       utterance.onend = () => setIsPlayingAudio(false);

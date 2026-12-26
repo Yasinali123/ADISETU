@@ -6,6 +6,7 @@ import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import { detectLanguageFromText, buildSameLanguageSystemPrompt } from './src/utils/languageDetect.js';
 
 dotenv.config();
 
@@ -36,7 +37,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.post(['/api/grok-chat', '/api/groq-chat'], async (req, res) => {
-  const { question, language, apiKey, apiKey2, model, history } = req.body;
+  const { question, language, detectedLanguage, apiKey, apiKey2, model, history } = req.body;
   
   // Available Groq API keys for failover
   const primaryKey = apiKey || SYSTEM_GROQ_KEY_1;
@@ -45,11 +46,12 @@ app.post(['/api/grok-chat', '/api/groq-chat'], async (req, res) => {
 
   const groqModel = model || process.env.GROQ_MODEL || 'qwen/qwen3.8-27b';
 
-  const systemPrompt = language === 'hi' 
-    ? 'आप ADISETU AI हैं, जो झारखंड के किसानों के समर्पित कृषि विशेषज्ञ सलाहकार हैं। किसान के हर नए सवाल का विशिष्ट और व्यावहारिक उत्तर 2-3 वाक्यों में दें ताकि इसे आसानी से पढ़कर सुनाया जा सके। कभी भी पुराना या सामान्य उत्तर न दोहराएं।'
-    : language === 'sat'
-    ? 'ᱟᱢ ADISETU AI ᱠᱟᱱᱟᱢ, ᱡᱷᱟᱨᱠᱷᱚᱸᱰ ᱨᱮᱱ ᱪᱟᱥᱤ ᱠᱚᱣᱟᱜ ᱪᱟᱥ ᱵᱟᱥᱟ ᱥᱟᱞᱟᱦᱠᱟᱨ᱾ ᱪᱟᱥᱤ ᱭᱟᱜ ᱱᱟᱣᱟ ᱠᱩᱠᱞᱤ ᱞᱟᱹᱜᱤᱫ ᱥᱟᱹᱨᱤ ᱟᱨ ᱵᱷᱮᱜᱟᱨ ᱞᱟᱹᱱᱟᱹᱭ ᱒-᱓ ᱫᱷᱟᱹᱲ ᱨᱮ ᱮᱢ ᱢᱮ᱾'
-    : 'You are ADISETU AI, an expert agricultural AI advisor for farmers in Jharkhand, India. Analyze the farmer\'s current question in conversation context and provide fresh, practical, concise farming advice (2-3 sentences max) suitable for text-to-speech voice playback. Do not repeat previous answers.';
+  // Auto-detect exact question language so AI always responds ONLY in that language
+  const resolvedLang = (detectedLanguage && detectedLanguage.code)
+    ? detectedLanguage
+    : detectLanguageFromText(question, language || 'en');
+
+  const systemPrompt = buildSameLanguageSystemPrompt(resolvedLang);
 
   const formattedHistory = Array.isArray(history)
     ? history.slice(-6).map(item => ({

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { askGrokAI } from '../../api/grokApi';
+import { askGrokAI, detectLanguageFromText } from '../../api/grokApi';
 import { SarvamStudio } from './SarvamStudio';
 import { 
   SANTHALI_STT_MODELS, 
@@ -309,14 +309,18 @@ export const VoiceInterface = () => {
 
     try {
       console.log('[ADISETU Voice] Submitting question to AI:', cleanQuery);
+      const detectedQueryLang = detectLanguageFromText(cleanQuery, lang);
       // Pass full conversation history so Groq AI knows previous questions & provides fresh, tailored answers
-      const answer = await askGrokAI(cleanQuery, lang, customKey, chatHistory);
-      console.log('[ADISETU Voice] Received AI Answer:', answer);
+      const answer = await askGrokAI(cleanQuery, detectedQueryLang.code, customKey, chatHistory);
+      console.log('[ADISETU Voice] Received AI Answer:', answer, '| Lang:', detectedQueryLang.code);
+
+      const detectedAnswerLang = detectLanguageFromText(answer, detectedQueryLang.code);
 
       const assistantMsg = {
         id: 'ai_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
         role: 'assistant',
         content: answer,
+        lang: detectedAnswerLang.code,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
 
@@ -324,9 +328,9 @@ export const VoiceInterface = () => {
       setAiResponse(answer);
       setIsProcessing(false);
 
-      // Play voice answer out loud
+      // Play voice answer out loud in the SAME detected language
       if (answer && !answer.startsWith('[AI Notice]') && !answer.startsWith('[AI Error]')) {
-        playAudioResponse(answer);
+        playAudioResponse(answer, detectedAnswerLang.code);
       } else if (answer.startsWith('[AI Notice]') || answer.startsWith('[AI Error]')) {
         setErrorMessage(answer);
       }
