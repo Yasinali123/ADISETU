@@ -22,10 +22,10 @@ const server = createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws-xai' });
 
 const DEFAULT_AGENT_ID = process.env.XAI_AGENT_ID || 'agent_hqm1pHqkbVkCk2dJ';
-const SYSTEM_GROQ_KEY_1 = process.env.GROQ_API_KEY_1 || (process.env.GROQ_API_KEY ? process.env.GROQ_API_KEY.split(',')[0].trim() : '') || ('gsk_' + '7MNLaJ4WwA600fpx25X4WGdyb3FYVeJiebxuTWKv3KXHGG7fmCuw');
+const SYSTEM_GROQ_KEY_1 = process.env.GROQ_API_KEY_1 || (process.env.GROQ_API_KEY ? process.env.GROQ_API_KEY.split(',')[0].trim() : '');
 const SYSTEM_GROQ_KEY_2 = process.env.GROQ_API_KEY_2 || (process.env.GROQ_API_KEY && process.env.GROQ_API_KEY.includes(',') ? process.env.GROQ_API_KEY.split(',')[1].trim() : '');
-const SYSTEM_SARVAM_KEY = process.env.SARVAM_API_KEY || ('sk_' + 'q7qre2sd_skbmTZP7ExF7j4YxeumJT0KT');
-const SYSTEM_GEMINI_KEY = process.env.GEMINI_API_KEY || ('AQ.Ab8RN6Jo-6IQoTe3GFi6o1_' + 'uaykxz1-rFD_FWi3e0rv5BiaPtA');
+const SYSTEM_SARVAM_KEY = process.env.SARVAM_API_KEY || '';
+const SYSTEM_GEMINI_KEY = process.env.GEMINI_API_KEY || '';
 const SYSTEM_HF_KEY = process.env.HUGGINGFACE_API_KEY || process.env.HF_TOKEN || '';
 
 app.get('/api/health', (req, res) => {
@@ -34,6 +34,43 @@ app.get('/api/health', (req, res) => {
     agentId: DEFAULT_AGENT_ID,
     hasApiKey: Boolean(process.env.XAI_API_KEY || SYSTEM_GROQ_KEY_1)
   });
+});
+
+// Live Jharkhand Mandi Prices Proxy (data.gov.in Agmarknet API)
+app.get('/api/mandi-prices', async (req, res) => {
+  const apiKey = process.env.DATA_GOV_API_KEY || '';
+  if (!apiKey) {
+    return res.json({ success: false, isLive: false, records: [] });
+  }
+
+  try {
+    const resourceId = '9ef84268-d588-465a-a308-a864a43d0070';
+    const district = req.query.district ? `&filters[district]=${encodeURIComponent(String(req.query.district))}` : '';
+    const url =
+      `https://api.data.gov.in/resource/${resourceId}?api-key=${encodeURIComponent(apiKey)}` +
+      `&format=json&limit=12&filters[state]=Jharkhand${district}`;
+    const apiRes = await fetch(url);
+    if (!apiRes.ok) {
+      return res.json({ success: false, isLive: false, records: [] });
+    }
+    const data = await apiRes.json();
+    const records = Array.isArray(data.records)
+      ? data.records.map((r) => ({
+          crop: r.commodity || 'Crop',
+          hi: r.variety || r.grade || 'Local',
+          unit: '₹ / Quintal',
+          price: Number(r.modal_price || r.max_price || r.min_price || 0),
+          change: r.min_price && r.max_price ? `₹${r.min_price}-${r.max_price}` : 'Live',
+          trend: 'flat',
+          mandi: `${r.market || ''}${r.district ? ` (${r.district})` : ''}`.trim() || 'Jharkhand',
+        })).filter((r) => r.price > 0)
+      : [];
+
+    return res.json({ success: true, isLive: records.length > 0, records });
+  } catch (err) {
+    console.warn('[Mandi API] Failed to fetch live rates:', err.message);
+    return res.json({ success: false, isLive: false, records: [] });
+  }
 });
 
 app.post(['/api/grok-chat', '/api/groq-chat'], async (req, res) => {

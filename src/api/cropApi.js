@@ -133,7 +133,7 @@ export const CROP_DISEASES = {
   }
 };
 
-const SYSTEM_GEMINI_KEY = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GEMINI_API_KEY) || ('AQ.Ab8RN6Jo-6IQoTe3GFi6o1_' + 'uaykxz1-rFD_FWi3e0rv5BiaPtA');
+const SYSTEM_GEMINI_KEY = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GEMINI_API_KEY) || '';
 
 /**
  * Robust image loader to convert any URL (blob, http, or data URI) into base64 payload

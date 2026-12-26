@@ -9,7 +9,7 @@ export { detectLanguageFromText };
  * regional Indian languages, or English) and responds ONLY in that language.
  */
 
-const DEFAULT_GROQ_KEY_1 = (typeof import.meta !== 'undefined' && (import.meta.env?.VITE_GROQ_API_KEY_1 || import.meta.env?.VITE_GROQ_API_KEY)) || ('gsk_' + '7MNLaJ4WwA600fpx25X4WGdyb3FYVeJiebxuTWKv3KXHGG7fmCuw');
+const DEFAULT_GROQ_KEY_1 = (typeof import.meta !== 'undefined' && (import.meta.env?.VITE_GROQ_API_KEY_1 || import.meta.env?.VITE_GROQ_API_KEY)) || '';
 const DEFAULT_GROQ_KEY_2 = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GROQ_API_KEY_2) || '';
 const DEFAULT_MODEL = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GROQ_MODEL) || 'qwen/qwen3.8-27b';
 

@@ -180,7 +180,28 @@ export const translations = {
 
     // Voice / Audio labels
     audioPlaying: "Playing audio response...",
-    audioStop: "Pause Audio"
+    audioStop: "Pause Audio",
+
+    // Extra UI & Dashboard labels
+    btnBackHome: "Back to Home",
+    navMoreTools: "More Tools",
+    navMarket: "Mandi & Schemes",
+    navMarketDesc: "Crop rates, schemes & calendar",
+    navSoilDesc: "NPK & red soil health",
+    navKnowledgeDesc: "Traditional tribal wisdom",
+    navMapDesc: "District crop & risk map",
+    navHistoryDesc: "Past scans & farm notes",
+    dashHeading: "What do you need help with today?",
+    dashMoreTools: "More Farm Tools",
+    dashPopularTitle: "Popular Questions Farmers Ask",
+    dashAskOwn: "Ask your own →",
+    dashTapDetails: "Tap any card for details",
+    dashOpen: "Open",
+    dashVoiceSub: "Ask in English, Hindi or Santhali using your voice",
+    dashScanSub: "Take a photo of a leaf to detect disease instantly",
+    dashRecommendSub: "Find the best crop for your soil, water & season",
+    dashWeatherSub: "Live rain alerts & practical spray timing",
+    dashMarketSub: "Daily reference rates, govt schemes & crop calendar"
   },
 
   hi: {
@@ -361,7 +382,28 @@ export const translations = {
 
     // Voice / Audio labels
     audioPlaying: "आवाज में सलाह बज रही है...",
-    audioStop: "आवाज रोकें"
+    audioStop: "आवाज रोकें",
+
+    // Extra UI & Dashboard labels
+    btnBackHome: "होम पर वापस जाएं",
+    navMoreTools: "अन्य टूल",
+    navMarket: "मंडी व योजनाएं",
+    navMarketDesc: "फसल भाव, सरकारी योजना व कैलेंडर",
+    navSoilDesc: "NPK और लाल मिट्टी स्वास्थ्य",
+    navKnowledgeDesc: "पारंपरिक जनजातीय ज्ञान",
+    navMapDesc: "जिलावार फसल और जोखिम मानचित्र",
+    navHistoryDesc: "पिछले स्कैन और खेत की डायरी",
+    dashHeading: "आज आपको किस चीज़ में मदद चाहिए?",
+    dashMoreTools: "अन्य कृषि टूल",
+    dashPopularTitle: "किसानों के लोकप्रिय सवाल",
+    dashAskOwn: "अपना सवाल पूछें →",
+    dashTapDetails: "विस्तार देखने के लिए टैप करें",
+    dashOpen: "खोलें",
+    dashVoiceSub: "अपनी आवाज में हिंदी, संताली या अंग्रेजी में पूछें",
+    dashScanSub: "पत्ती की फोटो लें और तुरंत बीमारी पहचानें",
+    dashRecommendSub: "अपनी मिट्टी, पानी और मौसम के अनुसार सही फसल चुनें",
+    dashWeatherSub: "लाइव बारिश अलर्ट और छिड़काव का सही समय",
+    dashMarketSub: "मंडी भाव, सरकारी योजनाएं और फसल कैलेंडर"
   },
 
   sat: {
@@ -542,6 +584,27 @@ export const translations = {
 
     // Voice / Audio labels
     audioPlaying: "Playing Santhali response...",
-    audioStop: "Pause Audio"
+    audioStop: "Pause Audio",
+
+    // Extra UI & Dashboard labels
+    btnBackHome: "ᱚᱲᱟᱜ ᱨᱩᱣᱟᱹᱲ ᱢᱮ",
+    navMoreTools: "ᱮᱴᱟᱜ ᱴᱩᱞ",
+    navMarket: "ᱢᱟᱱᱰᱤ ᱟᱨ ᱡᱚᱡᱚᱱᱟ",
+    navMarketDesc: "ᱪᱟᱥ ᱫᱟᱢ, ᱥᱚᱨᱠᱟᱨᱤ ᱡᱚᱡᱚᱱᱟ",
+    navSoilDesc: "NPK ᱟᱨ ᱟᱨᱟᱜ ᱦᱟᱥᱟ",
+    navKnowledgeDesc: "ᱥᱮᱫᱟᱭ ᱪᱟᱥ ᱵᱩᱫᱷᱤ",
+    navMapDesc: "ᱡᱤᱞᱟ ᱪᱟᱥ ᱱᱚᱠᱥᱟ",
+    navHistoryDesc: "ᱥᱠᱮᱱ ᱟᱨ ᱪᱟᱥ ᱰᱟᱭᱨᱤ",
+    dashHeading: "ᱛᱮᱦᱮᱧ ᱪᱮᱫ ᱜᱚᱲᱚ ᱞᱟᱹᱠᱛᱤ ᱢᱮᱱᱟᱜ-ᱟ?",
+    dashMoreTools: "ᱮᱴᱟᱜ ᱪᱟᱥ ᱴᱩᱞ ᱠᱚ",
+    dashPopularTitle: "ᱪᱟᱥᱤ ᱠᱚᱣᱟᱜ ᱠᱩᱠᱞᱤ ᱠᱚ",
+    dashAskOwn: "ᱟᱢᱟᱜ ᱠᱩᱠᱞᱤ ᱠᱩᱞᱤ ᱢᱮ →",
+    dashTapDetails: "ᱵᱟᱹᱲᱛᱤ ᱧᱮᱞ ᱞᱟᱹᱜᱤᱫ ᱚᱛᱟᱭ ᱢᱮ",
+    dashOpen: "ᱡᱷᱤᱡᱽ ᱢᱮ",
+    dashVoiceSub: "ᱥᱟᱱᱛᱟᱲᱤ, ᱦᱤᱱᱫᱤ ᱥᱮ ᱤᱝᱞᱤᱥ ᱛᱮ ᱨᱚᱲ ᱠᱟᱛᱮ ᱠᱩᱞᱤ ᱢᱮ",
+    dashScanSub: "ᱥᱟᱠᱟᱢ ᱯᱷᱚᱴᱚ ᱛᱩᱞᱟᱹᱣ ᱠᱟᱛᱮ ᱨᱚᱜᱽ ᱪᱤᱱᱦᱟᱹᱣ ᱢᱮ",
+    dashRecommendSub: "ᱦᱟᱥᱟ ᱟᱨ ᱫᱟᱜ ᱞᱮᱠᱟᱛᱮ ᱱᱟᱯᱟᱭ ᱪᱟᱥ ᱵᱟᱪᱷᱟᱣ ᱢᱮ",
+    dashWeatherSub: "ᱫᱟᱜ ᱟᱞᱟᱨᱴ ᱟᱨ ᱨᱟᱱ ᱪᱟᱯᱟᱰ ᱚᱠᱛᱚ",
+    dashMarketSub: "ᱢᱟᱱᱰᱤ ᱫᱟᱢ, ᱡᱚᱡᱚᱱᱟ ᱟᱨ ᱪᱟᱥ ᱠᱮᱞᱮᱱᱰᱟᱨ"
   }
 };

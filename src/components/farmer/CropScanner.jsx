@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useFarm } from '../../context/FarmContext';
 import { analyzeCropImage } from '../../api/cropApi';
 import { 
   Camera, 
@@ -19,11 +20,13 @@ import {
   FileText,
   Copy,
   Check,
-  Scan
+  Scan,
+  Share2
 } from 'lucide-react';
 
 export const CropScanner = ({ onVoiceClick }) => {
   const { lang, t, playAudioResponse, isPlayingAudio, stopAudio } = useLanguage();
+  const { addHistoryEntry, profile } = useFarm();
   
   // Working agricultural sample photos (Leaves, crops, and packaging with OCR labels)
   const sampleLeaves = [
@@ -96,12 +99,37 @@ export const CropScanner = ({ onVoiceClick }) => {
     try {
       const result = await analyzeCropImage(imgUrl, geminiApiKey);
       setAnalysisResult(result);
+
+      if (result && result.name) {
+        const displayName = result.localNames?.[lang] || result.name;
+        const firstAction = (result.actions?.[lang] || result.actions?.en || [])[0] || '';
+        addHistoryEntry({
+          tag: result.category?.includes('ocr') ? 'Label OCR' : 'Disease Diagnostic',
+          type: 'scan',
+          title: `📷 ${displayName}`,
+          desc: `${result.crop ? result.crop + ' • ' : ''}${result.confidence || 90}% match (${profile.district}). ${firstAction}`.trim(),
+        });
+      }
     } catch (err) {
       console.error(err);
       setScanError(err.message || 'Vision AI & OCR analysis failed. Please try a clearer photo.');
     } finally {
       setIsScanning(false);
     }
+  };
+
+  const handleShareScanWhatsApp = () => {
+    if (!analysisResult) return;
+    const title = analysisResult.localNames?.[lang] || analysisResult.name;
+    const actions = (analysisResult.actions?.[lang] || analysisResult.actions?.en || [])
+      .map((a, i) => `${i + 1}. ${a}`)
+      .join('\n');
+    const msg =
+      `🌾 ADISETU Crop Scan Report (${profile.district})\n` +
+      `Result: ${title} (${analysisResult.confidence || 90}% confidence)\n` +
+      `Severity: ${analysisResult.severity || 'Moderate Risk'}\n\n` +
+      `Recommended Actions:\n${actions}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
   };
 
   const handleCopyOcrText = () => {
@@ -448,6 +476,15 @@ export const CropScanner = ({ onVoiceClick }) => {
                   >
                     <Volume2 className="w-4 h-4 text-harvest" />
                     <span>{t('listenSanthali')}</span>
+                  </button>
+
+                  <button
+                    onClick={handleShareScanWhatsApp}
+                    className="px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 bg-leaf hover:bg-forest text-paper transition-all"
+                    title="Share diagnosis on WhatsApp"
+                  >
+                    <Share2 className="w-4 h-4" />
+                    <span>WhatsApp</span>
                   </button>
                 </div>
 

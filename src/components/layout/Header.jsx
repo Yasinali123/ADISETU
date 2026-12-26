@@ -16,7 +16,8 @@ import {
   Layers,
   BookOpen,
   MapPin,
-  History
+  History,
+  IndianRupee
 } from 'lucide-react';
 
 export const Header = ({ activeTab, setActiveTab, isAdminMode, setIsAdminMode }) => {
@@ -33,10 +34,11 @@ export const Header = ({ activeTab, setActiveTab, isAdminMode, setIsAdminMode })
   ];
 
   const moreNav = [
-    { id: 'soil', label: t('navSoil'), desc: 'NPK & red soil health', icon: Layers },
-    { id: 'knowledge', label: t('navKnowledge'), desc: 'Traditional tribal wisdom', icon: BookOpen },
-    { id: 'map', label: t('navMap'), desc: 'District crop & risk map', icon: MapPin },
-    { id: 'history', label: t('navHistory'), desc: 'Past scans & farm notes', icon: History },
+    { id: 'market', label: t('navMarket'), desc: t('navMarketDesc'), icon: IndianRupee },
+    { id: 'soil', label: t('navSoil'), desc: t('navSoilDesc'), icon: Layers },
+    { id: 'knowledge', label: t('navKnowledge'), desc: t('navKnowledgeDesc'), icon: BookOpen },
+    { id: 'map', label: t('navMap'), desc: t('navMapDesc'), icon: MapPin },
+    { id: 'history', label: t('navHistory'), desc: t('navHistoryDesc'), icon: History },
   ];
 
   const allNavItems = [...primaryNav, ...moreNav];
@@ -121,7 +123,7 @@ export const Header = ({ activeTab, setActiveTab, isAdminMode, setIsAdminMode })
                     : 'text-charcoal-muted hover:text-forest hover:bg-paper-card/60'
                 }`}
               >
-                <span>More Tools</span>
+                <span>{t('navMoreTools')}</span>
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform ${moreMenuOpen ? 'rotate-180' : ''}`} />
               </button>
 

@@ -1,92 +1,81 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { Calendar, PlusCircle, Sprout, Droplets, Camera, AlertTriangle, CloudSun, CheckCircle } from 'lucide-react';
+import { useFarm } from '../../context/FarmContext';
+import {
+  PlusCircle,
+  Sprout,
+  Droplets,
+  Camera,
+  CloudSun,
+  CheckCircle,
+  Trash2,
+  Share2,
+} from 'lucide-react';
+
+const ICON_BY_TYPE = {
+  weather: { Icon: CloudSun, badge: 'bg-harvest-pale border-harvest text-harvest' },
+  scan: { Icon: Camera, badge: 'bg-leaf-pale border-leaf text-forest' },
+  irrigation: { Icon: Droplets, badge: 'bg-paper-muted border-paper-dark text-forest' },
+  soil: { Icon: Sprout, badge: 'bg-paper-muted border-paper-dark text-forest' },
+  note: { Icon: CheckCircle, badge: 'bg-harvest-pale border-harvest text-forest' },
+};
 
 export const FarmHistory = () => {
   const { t } = useLanguage();
-
-  const [timeline, setTimeline] = useState([
-    {
-      id: 1,
-      month: "August 16",
-      tag: "Weather Alert",
-      title: "🌦️ Rain Forecast Received",
-      desc: "Received AI weather advisory warning of 18mm rainfall in Khunti. Delayed pesticide spraying.",
-      icon: CloudSun,
-      color: "bg-harvest-pale border-harvest text-harvest"
-    },
-    {
-      id: 2,
-      month: "August 10",
-      tag: "Disease Diagnostic",
-      title: "📷 Tomato Leaf Scanned (Early Blight)",
-      desc: "AI detected 91% Early Blight. Applied Neem oil 5ml/L spray solution. Symptoms controlled.",
-      icon: Camera,
-      color: "bg-leaf-pale border-leaf text-forest"
-    },
-    {
-      id: 3,
-      month: "July 28",
-      tag: "Field Action",
-      title: "💧 Dobha Irrigation Recorded",
-      desc: "Pumped 2 hours water from farm pond during 4-day monsoon dry spell.",
-      icon: Droplets,
-      color: "bg-paper-muted border-paper-dark text-forest"
-    },
-    {
-      id: 4,
-      month: "June 15",
-      tag: "Soil Testing",
-      title: "🪵 Soil Sample Tested at KVK Khunti",
-      desc: "pH 6.2 registered. Organic Carbon 0.75%. Added vermicompost before sowing.",
-      icon: Sprout,
-      color: "bg-paper-muted border-paper-dark text-forest"
-    },
-    {
-      id: 5,
-      month: "May 22",
-      tag: "Sowing",
-      title: "🌱 Swarna Paddy Seeds Sown",
-      desc: "Planted 2.5 acres Kharif Paddy using Birsa Ag Univ recommended spacing.",
-      icon: Sprout,
-      color: "bg-leaf-pale border-leaf text-forest"
-    }
-  ]);
+  const { history, addHistoryEntry, removeHistoryEntry, profile } = useFarm();
 
   const [showForm, setShowForm] = useState(false);
   const [entryTitle, setEntryTitle] = useState('');
   const [entryDesc, setEntryDesc] = useState('');
+  const [entryType, setEntryType] = useState('note');
 
   const handleAddEntry = (e) => {
     e.preventDefault();
-    if (!entryTitle) return;
+    if (!entryTitle.trim()) return;
 
-    const newEntry = {
-      id: Date.now(),
-      month: "Today",
-      tag: "Farmer Journal",
-      title: `📝 ${entryTitle}`,
-      desc: entryDesc || "Logged directly into farm timeline.",
-      icon: CheckCircle,
-      color: "bg-harvest-pale border-harvest text-forest"
+    const tagMap = {
+      note: 'Farmer Journal',
+      irrigation: 'Field Action',
+      soil: 'Soil Care',
+      scan: 'Crop Check',
+      weather: 'Weather Note',
     };
 
-    setTimeline([newEntry, ...timeline]);
+    const emojiMap = {
+      note: '📝',
+      irrigation: '💧',
+      soil: '🌱',
+      scan: '📷',
+      weather: '🌦️',
+    };
+
+    addHistoryEntry({
+      tag: tagMap[entryType] || 'Farmer Journal',
+      type: entryType,
+      title: `${emojiMap[entryType] || '📝'} ${entryTitle.trim()}`,
+      desc: entryDesc.trim() || `Logged for ${profile.crop} in ${profile.district}.`,
+    });
+
     setEntryTitle('');
     setEntryDesc('');
+    setEntryType('note');
     setShowForm(false);
   };
 
+  const handleShare = (item) => {
+    const text = `🌾 ADISETU Farm Log (${item.dateLabel})\n${item.title}\n${item.desc}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+  };
+
   return (
-    <section className="py-8 max-w-4xl mx-auto space-y-8">
-      
+    <section className="py-6 sm:py-8 max-w-4xl mx-auto space-y-6 sm:space-y-8 animate-fadeIn">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-paper-dark pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-paper-dark pb-5">
         <div>
           <span className="text-xs font-black uppercase tracking-widest text-harvest bg-harvest-pale px-3 py-1 rounded-full">
-            Personal Farm Journal
+            Saved Automatically on Device
           </span>
-          <h2 className="text-3xl font-black text-forest mt-1">
+          <h2 className="text-3xl font-black text-forest mt-1.5">
             {t('historyTitle')}
           </h2>
           <p className="text-sm text-charcoal-muted mt-1">
@@ -96,52 +85,90 @@ export const FarmHistory = () => {
 
         <button
           onClick={() => setShowForm(true)}
-          className="px-5 py-3 rounded-2xl bg-forest hover:bg-forest-light text-paper font-bold text-sm shadow-md flex items-center gap-2 transition-all hover:scale-105"
+          className="px-5 py-3 rounded-2xl bg-forest hover:bg-forest-light text-paper font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all active:scale-95 shrink-0"
         >
           <PlusCircle className="w-4 h-4 text-harvest-amber" />
           <span>{t('addTimelineBtn')}</span>
         </button>
       </div>
 
-      {/* Vertical Farm Journal Timeline */}
-      <div className="relative pl-6 sm:pl-8 border-l-4 border-leaf/40 space-y-8">
-        
-        {timeline.map((item) => {
-          const IconComp = item.icon;
-          return (
-            <div key={item.id} className="relative group">
-              
-              {/* Timeline Node Icon */}
-              <div className="absolute -left-[35px] sm:-left-[43px] top-1 w-9 h-9 rounded-full bg-forest text-harvest-amber flex items-center justify-center border-4 border-paper shadow-md">
-                <IconComp className="w-4 h-4" />
-              </div>
-
-              {/* Card Content */}
-              <div className="bg-paper-card rounded-3xl p-6 border border-paper-dark shadow-soft-natural space-y-2 hover:border-leaf transition-all">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-black uppercase text-harvest">{item.month}</span>
-                  <span className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border ${item.color}`}>
-                    {item.tag}
-                  </span>
+      {/* Empty State */}
+      {history.length === 0 ? (
+        <div className="bg-paper-card rounded-3xl p-10 border border-paper-dark text-center space-y-3">
+          <Sprout className="w-10 h-10 text-leaf mx-auto" />
+          <p className="text-base font-extrabold text-forest">No farm logs yet</p>
+          <p className="text-xs text-charcoal-muted">
+            Scan a crop leaf or tap "{t('addTimelineBtn')}" to start your timeline.
+          </p>
+        </div>
+      ) : (
+        <div className="relative pl-6 sm:pl-8 border-l-4 border-leaf/40 space-y-6">
+          {history.map((item) => {
+            const meta = ICON_BY_TYPE[item.type] || ICON_BY_TYPE.note;
+            const IconComp = meta.Icon;
+            return (
+              <div key={item.id} className="relative group">
+                <div className="absolute -left-[35px] sm:-left-[43px] top-1 w-9 h-9 rounded-full bg-forest text-harvest-amber flex items-center justify-center border-4 border-paper shadow-md">
+                  <IconComp className="w-4 h-4" />
                 </div>
 
-                <h3 className="text-lg font-black text-forest">{item.title}</h3>
-                <p className="text-sm text-charcoal leading-relaxed font-medium">{item.desc}</p>
+                <div className="bg-paper-card rounded-3xl p-5 sm:p-6 border border-paper-dark shadow-soft-natural space-y-2 hover:border-leaf transition-all">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-black uppercase text-harvest">
+                      {item.dateLabel || item.month || 'Recent'}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border ${meta.badge}`}>
+                        {item.tag}
+                      </span>
+                      <button
+                        onClick={() => handleShare(item)}
+                        title="Share on WhatsApp"
+                        className="p-1.5 rounded-lg text-charcoal-muted hover:text-leaf hover:bg-leaf-pale transition-colors"
+                      >
+                        <Share2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => removeHistoryEntry(item.id)}
+                        title="Delete log"
+                        className="p-1.5 rounded-lg text-charcoal-muted hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <h3 className="text-lg font-black text-forest">{item.title}</h3>
+                  <p className="text-sm text-charcoal leading-relaxed font-medium">{item.desc}</p>
+                </div>
               </div>
-
-            </div>
-          );
-        })}
-
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Add Log Modal */}
       {showForm && (
         <div className="fixed inset-0 z-50 bg-forest-dark/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-paper-card rounded-3xl p-6 sm:p-8 max-w-md w-full border border-paper-dark shadow-elevated-farm space-y-4">
+          <div className="bg-paper-card rounded-3xl p-6 sm:p-8 max-w-md w-full border border-paper-dark shadow-elevated-farm space-y-4 animate-fadeIn">
             <h3 className="text-xl font-black text-forest">Log Farm Activity</h3>
-            
+
             <form onSubmit={handleAddEntry} className="space-y-3">
+              <div>
+                <label className="text-xs font-bold text-forest uppercase block mb-1">Type</label>
+                <select
+                  value={entryType}
+                  onChange={(e) => setEntryType(e.target.value)}
+                  className="w-full p-3 rounded-xl bg-paper border border-paper-dark text-sm font-semibold focus:outline-none"
+                >
+                  <option value="note">General Note</option>
+                  <option value="irrigation">Irrigation / Watering</option>
+                  <option value="soil">Soil / Fertilizer</option>
+                  <option value="scan">Crop Check / Spray</option>
+                  <option value="weather">Weather Observation</option>
+                </select>
+              </div>
+
               <div>
                 <label className="text-xs font-bold text-forest uppercase block mb-1">Activity Title</label>
                 <input
@@ -184,7 +211,6 @@ export const FarmHistory = () => {
           </div>
         </div>
       )}
-
     </section>
   );
 };

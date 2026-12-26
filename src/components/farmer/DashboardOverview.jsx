@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useFarm } from '../../context/FarmContext';
+import { fetchLiveWeather, DISTRICT_LIST } from '../../api/weatherApi';
 import {
   Mic,
   Camera,
@@ -9,6 +11,7 @@ import {
   BookOpen,
   MapPin,
   History,
+  IndianRupee,
   ArrowRight,
   CheckCircle2,
   AlertTriangle,
@@ -16,17 +19,44 @@ import {
   ShieldAlert,
   Activity,
   ChevronRight,
-  Sparkles
+  Sparkles,
+  SlidersHorizontal
 } from 'lucide-react';
+
+const CROP_OPTIONS = [
+  'Paddy (Dhan)',
+  'Tomato',
+  'Maize (Makka)',
+  'Arhar (Pigeon Pea)',
+  'Mustard (Sarson)',
+  'Vegetables (Sabzi)',
+];
 
 export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
   const { t } = useLanguage();
+  const { profile, updateProfile } = useFarm();
+  const [liveWeather, setLiveWeather] = useState(null);
+  const [showProfileEdit, setShowProfileEdit] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetchLiveWeather(profile.district).then((data) => {
+      if (active) setLiveWeather(data);
+    });
+    return () => {
+      active = false;
+    };
+  }, [profile.district]);
+
+  const weatherBadge = liveWeather
+    ? `${liveWeather.currentTemp}°C • ${liveWeather.rainNext24h}% rain`
+    : 'Loading...';
 
   const mainActions = [
     {
       id: 'voice',
       title: t('btnSpeak'),
-      subtitle: 'Ask in English, Hindi or Santhali using your voice',
+      subtitle: t('dashVoiceSub'),
       icon: Mic,
       accent: 'bg-forest text-harvest-amber',
       ring: 'hover:border-forest',
@@ -36,7 +66,7 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
     {
       id: 'scan',
       title: t('navScan'),
-      subtitle: 'Take a photo of a leaf to detect disease instantly',
+      subtitle: t('dashScanSub'),
       icon: Camera,
       accent: 'bg-leaf text-paper',
       ring: 'hover:border-leaf',
@@ -46,7 +76,7 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
     {
       id: 'recommend',
       title: t('navRecommend'),
-      subtitle: 'Find the best crop for your soil, water & season',
+      subtitle: t('dashRecommendSub'),
       icon: Compass,
       accent: 'bg-harvest text-forest-dark',
       ring: 'hover:border-harvest',
@@ -56,11 +86,11 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
     {
       id: 'weather',
       title: t('navWeather'),
-      subtitle: 'Rain alerts & practical spray timing for your field',
+      subtitle: t('dashWeatherSub'),
       icon: CloudSun,
       accent: 'bg-forest-light text-harvest-amber',
       ring: 'hover:border-forest-light',
-      badge: '28°C • Rain 36h',
+      badge: weatherBadge,
       onClick: () => onTabChange('weather'),
     },
   ];
@@ -77,7 +107,7 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
     {
       tab: 'scan',
       label: t('healthCrop'),
-      value: t('healthCropVal'),
+      value: profile.crop,
       icon: AlertTriangle,
       iconBg: 'bg-harvest-pale text-harvest',
       valueColor: 'text-harvest',
@@ -85,15 +115,19 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
     {
       tab: 'weather',
       label: t('healthWeather'),
-      value: t('healthWeatherVal'),
+      value: liveWeather ? `${liveWeather.currentTemp}°C • ${liveWeather.condition}` : t('healthWeatherVal'),
       icon: CloudRain,
       iconBg: 'bg-paper-muted text-forest',
       valueColor: 'text-forest',
     },
     {
-      tab: 'scan',
+      tab: 'weather',
       label: t('healthRisk'),
-      value: t('healthRiskVal'),
+      value: liveWeather
+        ? liveWeather.humidity >= 78 || liveWeather.rainNext24h >= 60
+          ? 'High Fungal Risk'
+          : 'Low Fungal Risk'
+        : t('healthRiskVal'),
       icon: ShieldAlert,
       iconBg: 'bg-harvest-pale text-harvest',
       valueColor: 'text-forest',
@@ -102,27 +136,27 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
 
   const secondaryTools = [
     {
-      id: 'soil',
-      title: t('navSoil'),
-      desc: 'Understand pH, NPK & red soil fertility',
-      icon: Layers,
+      id: 'market',
+      title: t('navMarket'),
+      desc: t('navMarketDesc'),
+      icon: IndianRupee,
     },
     {
-      id: 'map',
-      title: t('navMap'),
-      desc: 'District-wise crop insights across Jharkhand',
-      icon: MapPin,
+      id: 'soil',
+      title: t('navSoil'),
+      desc: t('navSoilDesc'),
+      icon: Layers,
     },
     {
       id: 'knowledge',
       title: t('navKnowledge'),
-      desc: 'Trusted traditional & organic practices',
+      desc: t('navKnowledgeDesc'),
       icon: BookOpen,
     },
     {
       id: 'history',
       title: t('navHistory'),
-      desc: 'Review past crop scans and notes',
+      desc: t('navHistoryDesc'),
       icon: History,
     },
   ];
@@ -138,14 +172,61 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
               {t('greeting')}
             </span>
             <h2 className="text-2xl sm:text-3xl font-black text-forest mt-0.5">
-              What do you need help with today?
+              {t('dashHeading')}
             </h2>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-charcoal-muted bg-paper-card px-3 py-1.5 rounded-full border border-paper-dark self-start sm:self-auto">
+
+          <button
+            onClick={() => setShowProfileEdit((prev) => !prev)}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-forest bg-paper-card hover:bg-leaf-pale px-3 py-1.5 rounded-full border border-paper-dark self-start sm:self-auto transition-colors"
+            title="Edit your district & crop"
+          >
             <MapPin className="w-3.5 h-3.5 text-harvest" />
-            {t('locationDefault')} • {t('currentCrop')}
-          </span>
+            <span>{profile.district} • {profile.crop}</span>
+            <SlidersHorizontal className="w-3 h-3 text-charcoal-muted ml-1" />
+          </button>
         </div>
+
+        {/* Inline Editable Farm Profile Bar */}
+        {showProfileEdit && (
+          <div className="bg-paper-card rounded-2xl p-4 border-2 border-leaf/40 shadow-soft-natural grid grid-cols-1 sm:grid-cols-3 gap-3 animate-fadeIn">
+            <div>
+              <label className="text-[11px] font-bold text-forest uppercase block mb-1">District</label>
+              <select
+                value={profile.district}
+                onChange={(e) => updateProfile({ district: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-paper border border-paper-dark text-xs font-bold text-forest"
+              >
+                {DISTRICT_LIST.map((d) => (
+                  <option key={d} value={d}>{d}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="text-[11px] font-bold text-forest uppercase block mb-1">Primary Crop</label>
+              <select
+                value={profile.crop}
+                onChange={(e) => updateProfile({ crop: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-paper border border-paper-dark text-xs font-bold text-forest"
+              >
+                {CROP_OPTIONS.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="text-[11px] font-bold text-forest uppercase block mb-1">Land Size (Acres)</label>
+              <input
+                type="number"
+                step="0.5"
+                min="0.5"
+                value={profile.landSize}
+                onChange={(e) => updateProfile({ landSize: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-paper border border-paper-dark text-xs font-bold text-forest"
+              />
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {mainActions.map((item) => {
@@ -157,11 +238,11 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
                 className={`group text-left bg-paper-card rounded-3xl p-5 border border-paper-dark shadow-soft-natural card-interactive flex flex-col justify-between gap-4 ${item.ring}`}
               >
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-xs transition-transform group-hover:scale-105 ${item.accent}`}>
                       <Icon className="w-6 h-6" />
                     </div>
-                    <span className="text-[11px] font-bold text-charcoal-muted bg-paper-muted px-2.5 py-1 rounded-full">
+                    <span className="text-[11px] font-bold text-charcoal-muted bg-paper-muted px-2.5 py-1 rounded-full truncate">
                       {item.badge}
                     </span>
                   </div>
@@ -176,7 +257,7 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
                 </div>
 
                 <div className="flex items-center gap-1 text-xs font-extrabold text-forest group-hover:text-harvest transition-colors">
-                  <span>Open</span>
+                  <span>{t('dashOpen')}</span>
                   <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
                 </div>
               </button>
@@ -193,7 +274,7 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
             <span>{t('farmHealthTitle')}</span>
           </h3>
           <span className="text-[11px] font-bold text-charcoal-muted">
-            Tap any card for details
+            {t('dashTapDetails')}
           </span>
         </div>
 
@@ -233,15 +314,15 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
             </div>
             <div>
               <p className="text-[11px] font-extrabold text-harvest-amber uppercase tracking-wider">
-                {t('healthAction')}
+                {t('healthAction')} • {profile.district}
               </p>
               <p className="text-sm sm:text-base font-bold text-paper mt-0.5">
-                {t('healthActionVal')}
+                {liveWeather?.actionAdvice || t('healthActionVal')}
               </p>
             </div>
           </div>
           <span className="inline-flex items-center gap-1 text-xs font-extrabold text-harvest-amber shrink-0">
-            <span>View Weather</span>
+            <span>{t('navWeather')}</span>
             <ChevronRight className="w-4 h-4" />
           </span>
         </button>
@@ -251,13 +332,13 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
       <div className="bg-paper-card rounded-3xl p-5 sm:p-6 border border-paper-dark shadow-soft-natural space-y-4">
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-base sm:text-lg font-extrabold text-forest">
-            Popular Questions Farmers Ask
+            {t('dashPopularTitle')}
           </h3>
           <button
             onClick={onMicClick}
             className="text-xs font-extrabold text-harvest hover:underline shrink-0"
           >
-            Ask your own →
+            {t('dashAskOwn')}
           </button>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -277,7 +358,7 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
       {/* 4. Explore More Farm Tools */}
       <div className="space-y-4">
         <h3 className="text-lg sm:text-xl font-extrabold text-forest">
-          More Farm Tools
+          {t('dashMoreTools')}
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {secondaryTools.map((tool) => {

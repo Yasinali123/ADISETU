@@ -1,8 +1,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { WebSocketServer, WebSocket } from 'ws'
-
-const SYSTEM_GEMINI_KEY = 'AQ.Ab8RN6Jo-6IQoTe3GFi6o1_' + 'uaykxz1-rFD_FWi3e0rv5BiaPtA';
+import { detectLanguageFromText, buildSameLanguageSystemPrompt } from './src/utils/languageDetect.js'
 
 // Custom Vite plugin to handle xAI Realtime WebSocket proxying during dev
 function xaiVoiceProxyPlugin() {
@@ -18,14 +17,20 @@ function xaiVoiceProxyPlugin() {
             try {
               const data = JSON.parse(body);
               const env = loadEnv('', process.cwd(), '');
-              const groqKey = (data.apiKey && data.apiKey.startsWith('gsk_')) ? data.apiKey : (env.GROQ_API_KEY_1 || env.GROQ_API_KEY || ('gsk_' + '7MNLaJ4WwA600fpx25X4WGdyb3FYVeJiebxuTWKv3KXHGG7fmCuw'));
+              const groqKey = (data.apiKey && data.apiKey.startsWith('gsk_'))
+                ? data.apiKey
+                : (env.GROQ_API_KEY_1 || env.GROQ_API_KEY || '');
+              if (!groqKey) {
+                res.statusCode = 401;
+                res.setHeader('Content-Type', 'application/json');
+                res.end(JSON.stringify({ success: false, error: 'GROQ_API_KEY is not configured in .env' }));
+                return;
+              }
               const groqModel = data.model || env.GROQ_MODEL || 'qwen/qwen3.8-27b';
-              const language = data.language || 'hi';
-              const systemPrompt = language === 'hi' 
-                ? 'आप ADISETU AI हैं, जो झारखंड के किसानों के समर्पित कृषि विशेषज्ञ सलाहकार हैं। किसान के हर नए सवाल का विशिष्ट और व्यावहारिक उत्तर 2-3 वाक्यों में दें ताकि इसे आसानी से पढ़कर सुनाया जा सके। कभी भी पुराना या सामान्य उत्तर न दोहराएं।'
-                : language === 'sat'
-                ? 'ᱟᱢ ADISETU AI ᱠᱟᱱᱟᱢ, ᱡᱷᱟᱨᱠᱷᱚᱸᱰ ᱨᱮᱱ ᱪᱟᱥᱤ ᱠᱚᱣᱟᱜ ᱪᱟᱥ ᱵᱟᱥᱟ ᱥᱟᱞᱟᱦᱠᱟᱨ᱾ ᱪᱟᱥᱤ ᱭᱟᱜ ᱱᱟᱣᱟ ᱠᱩᱠᱞᱤ ᱞᱟᱹᱜᱤᱫ ᱥᱟᱹᱨᱤ ᱟᱨ ᱵᱷᱮᱜᱟᱨ ᱞᱟᱹᱱᱟᱹᱭ ᱒-᱓ ᱫᱷᱟᱹᱲ ᱨᱮ ᱮᱢ ᱢᱮ᱾'
-                : 'You are ADISETU AI, an expert agricultural AI advisor for farmers in Jharkhand, India. Analyze the farmer\'s current question in conversation context and provide fresh, practical, concise farming advice (2-3 sentences max) suitable for text-to-speech voice playback. Do not repeat previous answers.';
+              const resolvedLang = (data.detectedLanguage && data.detectedLanguage.code)
+                ? data.detectedLanguage
+                : detectLanguageFromText(data.question, data.language || 'en');
+              const systemPrompt = buildSameLanguageSystemPrompt(resolvedLang);
 
               const formattedHistory = Array.isArray(data.history)
                 ? data.history.slice(-6).map(item => ({
@@ -80,7 +85,13 @@ function xaiVoiceProxyPlugin() {
               const data = JSON.parse(body);
               const { imageSrc, apiKey } = data;
               const env = loadEnv('', process.cwd(), '');
-              const geminiKey = apiKey?.startsWith('AQ.') || apiKey?.startsWith('AIza') ? apiKey : (env.GEMINI_API_KEY || SYSTEM_GEMINI_KEY);
+              const geminiKey = apiKey?.startsWith('AQ.') || apiKey?.startsWith('AIza') ? apiKey : (env.GEMINI_API_KEY || '');
+              if (!geminiKey) {
+                res.statusCode = 401;
+                res.setHeader('Content-Type', 'application/json');
+                res.end(JSON.stringify({ success: false, error: 'GEMINI_API_KEY is not configured in .env' }));
+                return;
+              }
 
               let mimeType = 'image/jpeg';
               let base64Data = '';
@@ -254,25 +265,16 @@ function xaiVoiceProxyPlugin() {
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const groqKey1 = env.GROQ_API_KEY_1 || env.VITE_GROQ_API_KEY_1 || env.GROQ_API_KEY || ('gsk_' + '7MNLaJ4WwA600fpx25X4WGdyb3FYVeJiebxuTWKv3KXHGG7fmCuw');
-  const groqKey2 = env.GROQ_API_KEY_2 || env.VITE_GROQ_API_KEY_2 || '';
   const groqModel = env.GROQ_MODEL || env.VITE_GROQ_MODEL || 'qwen/qwen3.8-27b';
   const groqVisionModel = env.GROQ_VISION_MODEL || env.VITE_GROQ_VISION_MODEL || 'qwen/qwen3.8-27b';
-  const sarvamKey = env.SARVAM_API_KEY || env.VITE_SARVAM_API_KEY || 'sk_q7qre2sd_skbmTZP7ExF7j4YxeumJT0KT';
-  const hfKey = env.HUGGINGFACE_API_KEY || env.VITE_HUGGINGFACE_API_KEY || '';
-  const geminiKey = env.GEMINI_API_KEY || env.VITE_GEMINI_API_KEY || SYSTEM_GEMINI_KEY;
 
   return {
     plugins: [react(), xaiVoiceProxyPlugin()],
     define: {
-      'import.meta.env.VITE_GROQ_API_KEY': JSON.stringify(groqKey1),
-      'import.meta.env.VITE_GROQ_API_KEY_1': JSON.stringify(groqKey1),
-      'import.meta.env.VITE_GROQ_API_KEY_2': JSON.stringify(groqKey2),
+      // Only expose non-secret model names to the client bundle.
+      // All API keys stay strictly server-side in .env / hosting env vars.
       'import.meta.env.VITE_GROQ_MODEL': JSON.stringify(groqModel),
       'import.meta.env.VITE_GROQ_VISION_MODEL': JSON.stringify(groqVisionModel),
-      'import.meta.env.VITE_SARVAM_API_KEY': JSON.stringify(sarvamKey),
-      'import.meta.env.VITE_HUGGINGFACE_API_KEY': JSON.stringify(hfKey),
-      'import.meta.env.VITE_GEMINI_API_KEY': JSON.stringify(geminiKey)
     },
     server: {
       port: 5173,
