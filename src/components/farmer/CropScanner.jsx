@@ -146,11 +146,11 @@ export const CropScanner = ({ onVoiceClick }) => {
     const actions = (analysisResult.actions?.[audioLang] || analysisResult.actions?.en || []).join(". ");
     const textToSpeak = `${title}. ${actions}`;
 
-    playAudioResponse(textToSpeak);
+    playAudioResponse(textToSpeak, audioLang);
   };
 
   return (
-    <section className="py-8 max-w-5xl mx-auto space-y-8">
+    <section className="py-6 sm:py-8 max-w-5xl mx-auto space-y-6 sm:space-y-8 animate-fadeIn">
       
       {/* Header */}
       <div className="text-center space-y-2 relative">

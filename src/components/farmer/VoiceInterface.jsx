@@ -342,13 +342,13 @@ export const VoiceInterface = () => {
   };
 
   return (
-    <section className="py-6 max-w-4xl mx-auto space-y-6">
+    <section className="py-5 sm:py-6 max-w-4xl mx-auto space-y-5 sm:space-y-6 animate-fadeIn">
       {/* Header */}
       <div className="text-center space-y-3 relative">
         <div className="flex flex-wrap items-center justify-center gap-2">
           <span className="text-xs font-black uppercase tracking-widest text-harvest bg-harvest-pale px-3 py-1 rounded-full flex items-center gap-1.5 shadow-sm">
             <Sparkles className="w-3.5 h-3.5 text-harvest" />
-            ADISETU Multilingual AI Voice Companion
+            Auto Same-Language Reply • Santhali, Hindi & More
           </span>
           
           <button
