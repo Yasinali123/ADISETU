@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useFarm } from '../../context/FarmContext';
+import { AuthModal } from '../auth/AuthModal';
 import {
   Sprout,
   Mic,
@@ -17,13 +19,17 @@ import {
   BookOpen,
   MapPin,
   History,
-  IndianRupee
+  IndianRupee,
+  LogIn,
+  Cloud
 } from 'lucide-react';
 
 export const Header = ({ activeTab, setActiveTab, isAdminMode, setIsAdminMode }) => {
   const { lang, setLang, t } = useLanguage();
+  const { user, syncStatus } = useFarm();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const moreRef = useRef(null);
 
   const primaryNav = [
@@ -196,6 +202,31 @@ export const Header = ({ activeTab, setActiveTab, isAdminMode, setIsAdminMode })
               <span>{t('btnSpeak')}</span>
             </button>
 
+            {/* Cloud Sync / Account Button */}
+            <button
+              onClick={() => setAuthModalOpen(true)}
+              title={user ? `Signed in as ${user.email}` : 'Sign in for cloud sync'}
+              className={`p-2 sm:px-2.5 sm:py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all ${
+                user
+                  ? 'bg-leaf-pale border-leaf/40 text-forest'
+                  : 'bg-paper-card border-paper-dark text-charcoal-muted hover:border-forest hover:text-forest'
+              }`}
+            >
+              {user ? (
+                <>
+                  <Cloud className={`w-4 h-4 text-leaf ${syncStatus === 'syncing' ? 'animate-pulse' : ''}`} />
+                  <span className="hidden xl:inline max-w-[90px] truncate">
+                    {user.email?.split('@')[0]}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <LogIn className="w-4 h-4 text-harvest" />
+                  <span className="hidden xl:inline">Sign In</span>
+                </>
+              )}
+            </button>
+
             {/* Farmer / Expert View Toggle */}
             <button
               onClick={() => {
@@ -308,6 +339,8 @@ export const Header = ({ activeTab, setActiveTab, isAdminMode, setIsAdminMode })
 
         </div>
       )}
+
+      <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
     </header>
   );
 };

@@ -1,27 +1,56 @@
-import React, { useState, useEffect } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
 import { FarmProvider } from './context/FarmContext';
 import { Header } from './components/layout/Header';
 import { BottomNav } from './components/layout/BottomNav';
 import { Footer } from './components/layout/Footer';
-import { VoiceAgentWidget } from './components/layout/VoiceAgentWidget';
 
-// Farmer Views
+// Eager Home screen for fast initial load
 import { HeroSection } from './components/farmer/HeroSection';
 import { DashboardOverview } from './components/farmer/DashboardOverview';
-import { CropScanner } from './components/farmer/CropScanner';
-import { CropRecommendation } from './components/farmer/CropRecommendation';
-import { WeatherIntelligence } from './components/farmer/WeatherIntelligence';
-import { SoilAdvisory } from './components/farmer/SoilAdvisory';
-import { VoiceInterface } from './components/farmer/VoiceInterface';
-import { LocalKnowledge } from './components/farmer/LocalKnowledge';
-import { JharkhandMap } from './components/farmer/JharkhandMap';
-import { FarmHistory } from './components/farmer/FarmHistory';
-import { MarketAndSchemes } from './components/farmer/MarketAndSchemes';
 
-// Admin View
-import { AdminDashboard } from './components/admin/AdminDashboard';
+// Lazy-loaded feature screens (code-splitting for faster rural mobile loads)
+const CropScanner = lazy(() =>
+  import('./components/farmer/CropScanner').then((m) => ({ default: m.CropScanner }))
+);
+const CropRecommendation = lazy(() =>
+  import('./components/farmer/CropRecommendation').then((m) => ({ default: m.CropRecommendation }))
+);
+const WeatherIntelligence = lazy(() =>
+  import('./components/farmer/WeatherIntelligence').then((m) => ({ default: m.WeatherIntelligence }))
+);
+const SoilAdvisory = lazy(() =>
+  import('./components/farmer/SoilAdvisory').then((m) => ({ default: m.SoilAdvisory }))
+);
+const VoiceInterface = lazy(() =>
+  import('./components/farmer/VoiceInterface').then((m) => ({ default: m.VoiceInterface }))
+);
+const LocalKnowledge = lazy(() =>
+  import('./components/farmer/LocalKnowledge').then((m) => ({ default: m.LocalKnowledge }))
+);
+const JharkhandMap = lazy(() =>
+  import('./components/farmer/JharkhandMap').then((m) => ({ default: m.JharkhandMap }))
+);
+const FarmHistory = lazy(() =>
+  import('./components/farmer/FarmHistory').then((m) => ({ default: m.FarmHistory }))
+);
+const MarketAndSchemes = lazy(() =>
+  import('./components/farmer/MarketAndSchemes').then((m) => ({ default: m.MarketAndSchemes }))
+);
+const AdminDashboard = lazy(() =>
+  import('./components/admin/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
+);
+const VoiceAgentWidget = lazy(() =>
+  import('./components/layout/VoiceAgentWidget').then((m) => ({ default: m.VoiceAgentWidget }))
+);
+
+const ScreenLoader = () => (
+  <div className="py-20 flex flex-col items-center justify-center gap-3 text-charcoal-muted animate-fadeIn">
+    <Loader2 className="w-7 h-7 text-harvest animate-spin" />
+    <p className="text-xs font-bold">Loading screen...</p>
+  </div>
+);
 
 function MainContent() {
   const { t } = useLanguage();
@@ -65,49 +94,53 @@ function MainContent() {
           </div>
         )}
 
-        {/* EXPERT ADMIN MODE OVERRIDE */}
-        {isAdminMode ? (
-          <AdminDashboard />
-        ) : (
-          <div key={activeTab} className="animate-fadeIn">
-            {/* HOME TAB: Clean, Focused, Easy-to-Use Action Hub */}
-            {activeTab === 'home' && (
-              <div className="space-y-6 sm:space-y-10">
-                <HeroSection
-                  onStartFarm={handleStartFarm}
-                  onScanClick={handleScanClick}
-                />
-                <DashboardOverview
-                  onMicClick={() => setActiveTab('voice')}
-                  onScanClick={handleScanClick}
-                  onTabChange={setActiveTab}
-                />
-              </div>
-            )}
+        <Suspense fallback={<ScreenLoader />}>
+          {/* EXPERT ADMIN MODE OVERRIDE */}
+          {isAdminMode ? (
+            <AdminDashboard />
+          ) : (
+            <div key={activeTab} className="animate-fadeIn">
+              {/* HOME TAB: Clean, Focused, Easy-to-Use Action Hub */}
+              {activeTab === 'home' && (
+                <div className="space-y-6 sm:space-y-10">
+                  <HeroSection
+                    onStartFarm={handleStartFarm}
+                    onScanClick={handleScanClick}
+                  />
+                  <DashboardOverview
+                    onMicClick={() => setActiveTab('voice')}
+                    onScanClick={handleScanClick}
+                    onTabChange={setActiveTab}
+                  />
+                </div>
+              )}
 
-            {/* DEDICATED INDIVIDUAL FEATURE SCREENS */}
-            {activeTab === 'scan' && <CropScanner onVoiceClick={() => setActiveTab('voice')} />}
-            {activeTab === 'recommend' && <CropRecommendation />}
-            {activeTab === 'weather' && <WeatherIntelligence />}
-            {activeTab === 'soil' && <SoilAdvisory />}
-            {activeTab === 'voice' && <VoiceInterface />}
-            {activeTab === 'knowledge' && <LocalKnowledge />}
-            {activeTab === 'map' && <JharkhandMap />}
-            {activeTab === 'history' && <FarmHistory />}
-            {activeTab === 'market' && <MarketAndSchemes />}
-            {activeTab === 'admin' && <AdminDashboard />}
-          </div>
-        )}
+              {/* DEDICATED INDIVIDUAL FEATURE SCREENS */}
+              {activeTab === 'scan' && <CropScanner onVoiceClick={() => setActiveTab('voice')} />}
+              {activeTab === 'recommend' && <CropRecommendation />}
+              {activeTab === 'weather' && <WeatherIntelligence />}
+              {activeTab === 'soil' && <SoilAdvisory />}
+              {activeTab === 'voice' && <VoiceInterface />}
+              {activeTab === 'knowledge' && <LocalKnowledge />}
+              {activeTab === 'map' && <JharkhandMap />}
+              {activeTab === 'history' && <FarmHistory />}
+              {activeTab === 'market' && <MarketAndSchemes />}
+              {activeTab === 'admin' && <AdminDashboard />}
+            </div>
+          )}
+        </Suspense>
 
       </main>
 
       {/* Mobile Bottom Navigation */}
       <BottomNav activeTab={activeTab} setActiveTab={setActiveTab} />
 
-      {/* Desktop Floating Voice Agent Widget (hidden on voice tab & mobile to avoid duplicate mic buttons) */}
+      {/* Desktop Floating Voice Agent Widget */}
       {!isAdminMode && activeTab !== 'voice' && (
         <div className="hidden lg:block">
-          <VoiceAgentWidget onOpenVoiceTab={() => setActiveTab('voice')} />
+          <Suspense fallback={null}>
+            <VoiceAgentWidget onOpenVoiceTab={() => setActiveTab('voice')} />
+          </Suspense>
         </div>
       )}
 

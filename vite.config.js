@@ -276,6 +276,18 @@ export default defineConfig(({ mode }) => {
       'import.meta.env.VITE_GROQ_MODEL': JSON.stringify(groqModel),
       'import.meta.env.VITE_GROQ_VISION_MODEL': JSON.stringify(groqVisionModel),
     },
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              { name: 'vendor-react', test: /[\\/]node_modules[\\/](react|react-dom)[\\/]/ },
+              { name: 'vendor-supabase', test: /[\\/]node_modules[\\/]@supabase[\\/]/ },
+            ],
+          },
+        },
+      },
+    },
     server: {
       port: 5173,
       proxy: {
