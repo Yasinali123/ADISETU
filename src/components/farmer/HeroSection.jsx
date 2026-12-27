@@ -61,8 +61,8 @@ export const HeroSection = ({ onStartFarm, onScanClick }) => {
               {t('heroWeatherFallback')}
             </span>
             <span className="inline-flex items-center gap-1.5 text-forest">
-              <Globe className="w-3.5 h-3.5 text-leaf" />
-              {t('footerDialect1')} • {t('footerDialect2')} • {t('footerDialect3')}
+              <Globe className="w-3.5 h-3.5 text-leaf shrink-0" />
+              <span>English • हिन्दी • ᱥᱟᱱᱛᱟᱲᱤ</span>
             </span>
           </div>
         </div>

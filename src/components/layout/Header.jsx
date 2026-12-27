@@ -70,21 +70,21 @@ export const Header = ({ activeTab, setActiveTab, isAdminMode, setIsAdminMode })
   return (
     <header className="sticky top-0 z-50 bg-paper/95 backdrop-blur-md border-b border-paper-dark/60 shadow-xs transition-all">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 sm:h-[72px] gap-3">
+        <div className="flex items-center justify-between h-14 sm:h-[72px] gap-2">
 
           {/* Brand Logo */}
           <button
             type="button"
             onClick={() => navigateTo('home')}
-            className="flex items-center gap-2.5 sm:gap-3 cursor-pointer group shrink-0 text-left"
+            className="flex items-center gap-2 sm:gap-3 cursor-pointer group shrink-0 text-left min-w-0"
           >
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-forest flex items-center justify-center text-harvest-amber shadow-soft-natural group-hover:scale-105 transition-transform">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-forest flex items-center justify-center text-harvest-amber shadow-soft-natural group-hover:scale-105 transition-transform shrink-0">
               <Sprout className="w-5 h-5" />
             </div>
 
-            <div className="flex flex-col justify-center">
+            <div className="flex flex-col justify-center min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-base sm:text-xl text-forest tracking-tight leading-none">
+                <span className="font-extrabold text-base sm:text-xl text-forest tracking-tight leading-none truncate">
                   {t('brandName')}
                 </span>
                 <span className="hidden sm:inline-flex bg-harvest-pale text-harvest text-[10px] uppercase font-black px-2 py-0.5 rounded-full border border-harvest/30">
@@ -168,8 +168,8 @@ export const Header = ({ activeTab, setActiveTab, isAdminMode, setIsAdminMode })
           {/* Right Action Controls */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
 
-            {/* Language Toggle */}
-            <div className="flex items-center bg-paper-card p-1 rounded-xl border border-paper-dark shadow-xs">
+            {/* Language Toggle (Desktop/Tablet row; mobile has dedicated slim row below so nothing overflows) */}
+            <div className="hidden sm:flex items-center bg-paper-card p-1 rounded-xl border border-paper-dark shadow-xs">
               {[
                 { code: 'en', label: 'EN', activeClass: 'bg-forest text-paper' },
                 { code: 'hi', label: 'हिन्दी', activeClass: 'bg-forest text-paper' },
@@ -178,7 +178,7 @@ export const Header = ({ activeTab, setActiveTab, isAdminMode, setIsAdminMode })
                 <button
                   key={opt.code}
                   onClick={() => setLang(opt.code)}
-                  className={`px-2 sm:px-2.5 py-1 rounded-lg text-[10px] sm:text-xs font-black transition-all ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-black transition-all ${
                     lang === opt.code
                       ? `${opt.activeClass} shadow-xs`
                       : 'text-charcoal-muted hover:text-forest'
@@ -263,6 +263,29 @@ export const Header = ({ activeTab, setActiveTab, isAdminMode, setIsAdminMode })
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
 
+          </div>
+        </div>
+
+        {/* Dedicated mobile language strip — prevents header horizontal overflow on 320px–430px phones */}
+        <div className="sm:hidden pb-2.5 flex items-center justify-center">
+          <div className="grid grid-cols-3 w-full bg-paper-card p-1 rounded-xl border border-paper-dark shadow-xs">
+            {[
+              { code: 'en', label: 'English', activeClass: 'bg-forest text-paper' },
+              { code: 'hi', label: 'हिन्दी', activeClass: 'bg-forest text-paper' },
+              { code: 'sat', label: 'ᱥᱟᱱᱛᱟᱲᱤ', activeClass: 'bg-harvest text-forest-dark' },
+            ].map((opt) => (
+              <button
+                key={opt.code}
+                onClick={() => setLang(opt.code)}
+                className={`py-1.5 rounded-lg text-xs font-black text-center transition-all ${
+                  lang === opt.code
+                    ? `${opt.activeClass} shadow-xs`
+                    : 'text-charcoal-muted hover:text-forest'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
         </div>
       </div>

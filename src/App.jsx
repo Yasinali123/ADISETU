@@ -68,7 +68,7 @@ function MainContent() {
   const isSubPage = !isAdminMode && activeTab !== 'home';
 
   return (
-    <div className="min-h-screen flex flex-col bg-paper text-charcoal font-sans selection:bg-harvest-amber selection:text-forest-dark">
+    <div className="min-h-screen flex flex-col bg-paper text-charcoal font-sans selection:bg-harvest-amber selection:text-forest-dark overflow-x-clip w-full max-w-full">
 
       {/* Header Bar */}
       <Header
