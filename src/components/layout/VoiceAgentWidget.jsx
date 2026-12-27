@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { askGrokAI, detectLanguageFromText } from '../../api/grokApi';
-import { Mic, Volume2, Sparkles, X, Send, Trash2, User, AlertCircle } from 'lucide-react';
+import { Mic, Volume2, Sprout, Loader2, X, Send, Trash2, AlertCircle } from 'lucide-react';
 
 export const VoiceAgentWidget = ({ onOpenVoiceTab }) => {
   const { lang, playAudioResponse, isPlayingAudio, stopAudio } = useLanguage();
@@ -247,7 +247,7 @@ export const VoiceAgentWidget = ({ onOpenVoiceTab }) => {
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-forest-light/30 pb-3 flex-shrink-0">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-harvest animate-pulse" />
+                <Sprout className="w-5 h-5 text-harvest" />
                 <div>
                   <h3 className="text-base font-black text-paper">ADISETU AI Companion</h3>
                   <span className="text-xxs text-harvest uppercase font-bold tracking-widest flex items-center gap-1">
@@ -353,7 +353,7 @@ export const VoiceAgentWidget = ({ onOpenVoiceTab }) => {
               {/* Processing loading state */}
               {isProcessing && (
                 <div className="bg-forest-light/60 p-2.5 rounded-2xl text-xxs text-harvest flex items-center gap-2 animate-pulse">
-                  <Sparkles className="w-3.5 h-3.5 animate-spin" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   <span>Generating fresh advice for your question...</span>
                 </div>
               )}

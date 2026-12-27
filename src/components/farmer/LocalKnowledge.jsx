@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { BookOpen, UserCheck, ShieldCheck, Sparkles, PlusCircle, Heart, Share2 } from 'lucide-react';
+import { BookOpen, UserCheck, ShieldCheck, PlusCircle, Heart, Share2 } from 'lucide-react';
 
 export const LocalKnowledge = () => {
   const { t } = useLanguage();

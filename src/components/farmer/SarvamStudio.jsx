@@ -5,7 +5,7 @@ import {
   DEFAULT_SANTHALI_MODEL, 
   transcribeSanthaliAudio 
 } from '../../api/santhaliSttApi';
-import { Languages, Volume2, Sparkles, StopCircle, ArrowRightLeft, Copy, Check, Settings, Mic, Disc, Upload, Key } from 'lucide-react';
+import { Languages, Volume2, Loader2, StopCircle, ArrowRightLeft, Copy, Check, Settings, Mic, Disc, Upload, Key } from 'lucide-react';
 
 export const SarvamStudio = () => {
   const { 
@@ -198,7 +198,7 @@ export const SarvamStudio = () => {
         <form onSubmit={handleSaveConfig} className="bg-forest-dark text-paper p-5 rounded-2xl space-y-4 animate-fadeIn">
           <div className="flex items-center justify-between border-b border-forest-light/40 pb-2">
             <span className="text-xs font-bold text-harvest uppercase tracking-widest flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-harvest" /> API & Model Configuration
+              <Settings className="w-4 h-4 text-harvest" /> API & Model Configuration
             </span>
             <button type="button" onClick={() => setShowConfig(false)} className="text-xs text-paper-muted hover:text-paper">✕</button>
           </div>
@@ -294,7 +294,7 @@ export const SarvamStudio = () => {
         {/* Status / Output Display */}
         {isTranscribing && (
           <div className="p-3 bg-harvest-pale border border-harvest/30 rounded-xl text-xs font-bold text-forest flex items-center gap-2 animate-pulse">
-            <Sparkles className="w-4 h-4 text-harvest animate-spin" />
+            <Loader2 className="w-4 h-4 text-harvest animate-spin" />
             Transcribing Santhali speech using Hugging Face AI model...
           </div>
         )}
@@ -442,7 +442,7 @@ export const SarvamStudio = () => {
             />
             {isTranslating && (
               <div className="absolute inset-0 bg-forest-dark/80 backdrop-blur-xs rounded-2xl flex items-center justify-center text-harvest text-xs font-bold gap-2">
-                <Sparkles className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" />
                 Translating via Sarvam Mayura...
               </div>
             )}

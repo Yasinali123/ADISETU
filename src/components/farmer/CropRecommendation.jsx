@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { getCropRecommendations } from '../../api/cropApi';
 import confetti from 'canvas-confetti';
-import { Compass, CheckCircle2, ChevronRight, RefreshCw, Award, Droplets, Layers, Calendar, MapPin, Sparkles } from 'lucide-react';
+import { Compass, CheckCircle2, ChevronRight, RefreshCw, Award, Droplets, Layers, Calendar, MapPin, Sprout } from 'lucide-react';
 
 export const CropRecommendation = () => {
   const { t } = useLanguage();
@@ -296,7 +296,7 @@ export const CropRecommendation = () => {
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-4 h-4" />
+                    <Sprout className="w-4 h-4" />
                     <span>{t('btnCalculateRec')}</span>
                   </>
                 )}

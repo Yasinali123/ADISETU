@@ -10,11 +10,11 @@ import {
 import { 
   Mic, 
   Volume2, 
-  Sparkles, 
+  Sprout, 
   Send, 
   Settings, 
   AlertCircle, 
-  Cpu, 
+  Loader2, 
   Languages, 
   Radio, 
   Key, 
@@ -347,7 +347,7 @@ export const VoiceInterface = () => {
       <div className="text-center space-y-3 relative">
         <div className="flex flex-wrap items-center justify-center gap-2">
           <span className="text-xs font-black uppercase tracking-widest text-harvest bg-harvest-pale px-3 py-1 rounded-full flex items-center gap-1.5 shadow-sm">
-            <Sparkles className="w-3.5 h-3.5 text-harvest" />
+            <Sprout className="w-3.5 h-3.5 text-harvest" />
             Auto Same-Language Reply • Santhali, Hindi & More
           </span>
           
@@ -403,7 +403,7 @@ export const VoiceInterface = () => {
         <div className="bg-paper-card border-2 border-forest-light rounded-3xl p-6 shadow-xl animate-fadeIn space-y-4">
           <div className="flex items-center justify-between border-b border-paper-dark pb-3">
             <h3 className="text-lg font-bold text-forest flex items-center gap-2">
-              <Cpu className="w-5 h-5 text-harvest" />
+              <Settings className="w-5 h-5 text-harvest" />
               AI Voice, API & Santhali STT Settings
             </h3>
             <button
@@ -733,7 +733,7 @@ export const VoiceInterface = () => {
                           </>
                         ) : (
                           <>
-                            <Sparkles className="w-3.5 h-3.5" />
+                            <Sprout className="w-3.5 h-3.5" />
                             <span>ADISETU AI Advisory</span>
                           </>
                         )}
@@ -764,7 +764,7 @@ export const VoiceInterface = () => {
                 {isProcessing && (
                   <div className="p-4 rounded-2xl bg-forest/80 text-paper mr-8 space-y-2 animate-pulse">
                     <span className="text-xs font-bold text-harvest-amber flex items-center gap-1.5 uppercase">
-                      <Sparkles className="w-3.5 h-3.5 animate-spin" />
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       Analyzing your question with live agricultural intelligence...
                     </span>
                     <div className="flex gap-1.5 py-1">

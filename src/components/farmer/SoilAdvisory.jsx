@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { Layers, Sparkles, CheckCircle2, AlertCircle, Droplets, Info } from 'lucide-react';
+import { Layers, Sprout, CheckCircle2, AlertCircle, Droplets, Info } from 'lucide-react';
 
 export const SoilAdvisory = () => {
   const { t } = useLanguage();
@@ -89,7 +89,7 @@ export const SoilAdvisory = () => {
           {/* AI Explanation Box */}
           <div className="p-4 rounded-2xl bg-paper border border-paper-dark space-y-2">
             <div className="flex items-center gap-2 text-xs font-black text-forest uppercase">
-              <Sparkles className="w-4 h-4 text-harvest-amber" />
+              <Sprout className="w-4 h-4 text-harvest-amber" />
               <span>AI Soil Advisory</span>
             </div>
             <p className="text-xs sm:text-sm text-charcoal leading-relaxed font-medium">

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { Mic, Camera, CloudSun, MapPin, Sparkles, ArrowRight } from 'lucide-react';
+import { Mic, Camera, CloudSun, MapPin, Globe, Leaf, ArrowRight } from 'lucide-react';
 
 export const HeroSection = ({ onStartFarm, onScanClick }) => {
   const { t } = useLanguage();
@@ -61,7 +61,7 @@ export const HeroSection = ({ onStartFarm, onScanClick }) => {
               {t('heroWeatherFallback')}
             </span>
             <span className="inline-flex items-center gap-1.5 text-forest">
-              <Sparkles className="w-3.5 h-3.5 text-leaf" />
+              <Globe className="w-3.5 h-3.5 text-leaf" />
               {t('footerDialect1')} • {t('footerDialect2')} • {t('footerDialect3')}
             </span>
           </div>
@@ -86,7 +86,7 @@ export const HeroSection = ({ onStartFarm, onScanClick }) => {
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 text-[11px] font-bold text-leaf uppercase tracking-wider">
-                    <Sparkles className="w-3.5 h-3.5 text-harvest" />
+                    <Leaf className="w-3.5 h-3.5 text-harvest" />
                     <span>{t('heroLiveCheck')}</span>
                   </div>
                   <p className="text-sm font-extrabold text-forest truncate mt-0.5">
