@@ -9,18 +9,15 @@ import {
   CloudSun,
   Layers,
   BookOpen,
-  MapPin,
   History,
   IndianRupee,
-  ArrowRight,
-  CheckCircle2,
-  AlertTriangle,
-  CloudRain,
-  ShieldAlert,
-  Activity,
   ChevronRight,
   SlidersHorizontal,
-  Leaf
+  AlertCircle,
+  CheckCircle2,
+  CloudRain,
+  ShieldAlert,
+  MapPin
 } from 'lucide-react';
 
 const CROP_OPTIONS = [
@@ -48,19 +45,13 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
     };
   }, [profile.district]);
 
-  const weatherBadge = liveWeather
-    ? `${liveWeather.currentTemp}°C • ${liveWeather.rainNext24h}% ${t('labelRain')}`
-    : t('labelLoading');
-
   const mainActions = [
     {
       id: 'voice',
       title: t('btnSpeak'),
       subtitle: t('dashVoiceSub'),
       icon: Mic,
-      accent: 'bg-forest text-harvest-amber',
-      ring: 'hover:border-forest',
-      badge: t('badgeVoiceFirst'),
+      iconClass: 'bg-forest text-harvest-amber',
       onClick: onMicClick,
     },
     {
@@ -68,9 +59,7 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
       title: t('navScan'),
       subtitle: t('dashScanSub'),
       icon: Camera,
-      accent: 'bg-leaf text-paper',
-      ring: 'hover:border-leaf',
-      badge: t('badgeAiVision'),
+      iconClass: 'bg-leaf-pale text-forest',
       onClick: onScanClick,
     },
     {
@@ -78,47 +67,44 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
       title: t('navRecommend'),
       subtitle: t('dashRecommendSub'),
       icon: Compass,
-      accent: 'bg-harvest text-forest-dark',
-      ring: 'hover:border-harvest',
-      badge: t('badgeSmartPlan'),
+      iconClass: 'bg-harvest-pale text-harvest',
       onClick: () => onTabChange('recommend'),
     },
     {
       id: 'weather',
       title: t('navWeather'),
-      subtitle: t('dashWeatherSub'),
+      subtitle: liveWeather
+        ? `${liveWeather.currentTemp}°C • ${liveWeather.rainNext24h}% ${t('labelRain')}`
+        : t('dashWeatherSub'),
       icon: CloudSun,
-      accent: 'bg-forest-light text-harvest-amber',
-      ring: 'hover:border-forest-light',
-      badge: weatherBadge,
+      iconClass: 'bg-paper-muted text-forest',
       onClick: () => onTabChange('weather'),
     },
   ];
 
-  const healthItems = [
+  const healthMetrics = [
     {
       tab: 'soil',
       label: t('healthSoil'),
       value: t('healthSoilVal'),
       icon: CheckCircle2,
-      iconBg: 'bg-leaf-pale text-leaf',
-      valueColor: 'text-forest',
+      color: 'text-leaf',
     },
     {
       tab: 'scan',
       label: t('healthCrop'),
       value: profile.crop,
-      icon: AlertTriangle,
-      iconBg: 'bg-harvest-pale text-harvest',
-      valueColor: 'text-harvest',
+      icon: MapPin,
+      color: 'text-forest',
     },
     {
       tab: 'weather',
       label: t('healthWeather'),
-      value: liveWeather ? `${liveWeather.currentTemp}°C • ${liveWeather.rainNext24h}% ${t('labelRain')}` : t('healthWeatherVal'),
+      value: liveWeather
+        ? `${liveWeather.currentTemp}°C • ${liveWeather.rainNext24h}% ${t('labelRain')}`
+        : t('labelLoading'),
       icon: CloudRain,
-      iconBg: 'bg-paper-muted text-forest',
-      valueColor: 'text-forest',
+      color: 'text-forest',
     },
     {
       tab: 'weather',
@@ -129,73 +115,50 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
           : t('labelRiskLow')
         : t('healthRiskVal'),
       icon: ShieldAlert,
-      iconBg: 'bg-harvest-pale text-harvest',
-      valueColor: 'text-forest',
+      color: liveWeather && (liveWeather.humidity >= 78 || liveWeather.rainNext24h >= 60) ? 'text-harvest' : 'text-leaf',
     },
   ];
 
   const secondaryTools = [
-    {
-      id: 'market',
-      title: t('navMarket'),
-      desc: t('navMarketDesc'),
-      icon: IndianRupee,
-    },
-    {
-      id: 'soil',
-      title: t('navSoil'),
-      desc: t('navSoilDesc'),
-      icon: Layers,
-    },
-    {
-      id: 'knowledge',
-      title: t('navKnowledge'),
-      desc: t('navKnowledgeDesc'),
-      icon: BookOpen,
-    },
-    {
-      id: 'history',
-      title: t('navHistory'),
-      desc: t('navHistoryDesc'),
-      icon: History,
-    },
+    { id: 'market', title: t('navMarket'), desc: t('navMarketDesc'), icon: IndianRupee },
+    { id: 'soil', title: t('navSoil'), desc: t('navSoilDesc'), icon: Layers },
+    { id: 'knowledge', title: t('navKnowledge'), desc: t('navKnowledgeDesc'), icon: BookOpen },
+    { id: 'history', title: t('navHistory'), desc: t('navHistoryDesc'), icon: History },
   ];
 
   return (
-    <section className="space-y-10 pb-6 animate-fadeIn">
+    <section className="py-8 sm:py-10 space-y-10">
 
-      {/* 1. Primary 4 Easy-Tap Actions */}
+      {/* 1. Primary Actions */}
       <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <span className="text-xs font-extrabold text-harvest uppercase tracking-wider">
-              {t('greeting')}
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-black text-forest mt-0.5">
+            <p className="text-xs font-medium text-charcoal-muted">{t('greeting')}</p>
+            <h2 className="text-xl sm:text-2xl font-bold text-forest mt-0.5">
               {t('dashHeading')}
             </h2>
           </div>
 
           <button
             onClick={() => setShowProfileEdit((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-forest bg-paper-card hover:bg-leaf-pale px-3 py-1.5 rounded-full border border-paper-dark self-start sm:self-auto transition-colors"
-            title="Edit your district & crop"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-forest bg-paper-card hover:bg-paper-muted px-3 py-2 rounded-lg border border-paper-dark self-start sm:self-auto transition-colors"
           >
-            <MapPin className="w-3.5 h-3.5 text-harvest" />
+            <SlidersHorizontal className="w-3.5 h-3.5 text-leaf" />
             <span>{profile.district} • {profile.crop}</span>
-            <SlidersHorizontal className="w-3 h-3 text-charcoal-muted ml-1" />
           </button>
         </div>
 
-        {/* Inline Editable Farm Profile Bar */}
+        {/* Clean inline Farm Profile editor */}
         {showProfileEdit && (
-          <div className="bg-paper-card rounded-2xl p-4 border-2 border-leaf/40 shadow-soft-natural grid grid-cols-1 sm:grid-cols-3 gap-3 animate-fadeIn">
+          <div className="bg-paper-card rounded-xl p-4 border border-paper-dark shadow-soft-natural grid grid-cols-1 sm:grid-cols-3 gap-3 animate-fadeIn">
             <div>
-              <label className="text-[11px] font-bold text-forest uppercase block mb-1">{t('labelDistrict')}</label>
+              <label className="text-xs font-medium text-charcoal-muted block mb-1">
+                {t('labelDistrict')}
+              </label>
               <select
                 value={profile.district}
                 onChange={(e) => updateProfile({ district: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl bg-paper border border-paper-dark text-xs font-bold text-forest"
+                className="w-full px-3 py-2.5 rounded-lg bg-paper border border-paper-dark text-sm font-medium text-forest"
               >
                 {DISTRICT_LIST.map((d) => (
                   <option key={d} value={d}>{d}</option>
@@ -203,11 +166,13 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
               </select>
             </div>
             <div>
-              <label className="text-[11px] font-bold text-forest uppercase block mb-1">{t('labelPrimaryCrop')}</label>
+              <label className="text-xs font-medium text-charcoal-muted block mb-1">
+                {t('labelPrimaryCrop')}
+              </label>
               <select
                 value={profile.crop}
                 onChange={(e) => updateProfile({ crop: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl bg-paper border border-paper-dark text-xs font-bold text-forest"
+                className="w-full px-3 py-2.5 rounded-lg bg-paper border border-paper-dark text-sm font-medium text-forest"
               >
                 {CROP_OPTIONS.map((c) => (
                   <option key={c} value={c}>{c}</option>
@@ -215,50 +180,44 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
               </select>
             </div>
             <div>
-              <label className="text-[11px] font-bold text-forest uppercase block mb-1">{t('labelLandSize')}</label>
+              <label className="text-xs font-medium text-charcoal-muted block mb-1">
+                {t('labelLandSize')}
+              </label>
               <input
                 type="number"
                 step="0.5"
                 min="0.5"
                 value={profile.landSize}
                 onChange={(e) => updateProfile({ landSize: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl bg-paper border border-paper-dark text-xs font-bold text-forest"
+                className="w-full px-3 py-2.5 rounded-lg bg-paper border border-paper-dark text-sm font-medium text-forest"
               />
             </div>
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {mainActions.map((item) => {
             const Icon = item.icon;
             return (
               <button
                 key={item.id}
                 onClick={item.onClick}
-                className={`group text-left bg-paper-card rounded-3xl p-5 border border-paper-dark shadow-soft-natural card-interactive flex flex-col justify-between gap-4 ${item.ring}`}
+                className="group text-left bg-paper-card rounded-xl p-5 border border-paper-dark shadow-soft-natural card-interactive flex flex-col justify-between gap-4 min-h-[140px]"
               >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-xs transition-transform group-hover:scale-105 ${item.accent}`}>
-                      <Icon className="w-6 h-6" />
-                    </div>
-                    <span className="text-[11px] font-bold text-charcoal-muted bg-paper-muted px-2.5 py-1 rounded-full truncate">
-                      {item.badge}
-                    </span>
+                <div className="flex items-start justify-between gap-3">
+                  <div className={`w-11 h-11 rounded-lg flex items-center justify-center shrink-0 ${item.iconClass}`}>
+                    <Icon className="w-5 h-5" />
                   </div>
-                  <div>
-                    <h3 className="text-lg font-extrabold text-forest leading-tight">
-                      {item.title}
-                    </h3>
-                    <p className="text-xs text-charcoal-muted mt-1 leading-relaxed">
-                      {item.subtitle}
-                    </p>
-                  </div>
+                  <ChevronRight className="w-4 h-4 text-charcoal-muted/60 group-hover:text-forest transition-colors mt-1" />
                 </div>
 
-                <div className="flex items-center gap-1 text-xs font-extrabold text-forest group-hover:text-harvest transition-colors">
-                  <span>{t('dashOpen')}</span>
-                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+                <div>
+                  <h3 className="text-base font-bold text-forest leading-snug">
+                    {item.title}
+                  </h3>
+                  <p className="text-xs text-charcoal-muted mt-1 leading-relaxed">
+                    {item.subtitle}
+                  </p>
                 </div>
               </button>
             );
@@ -266,115 +225,98 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
         </div>
       </div>
 
-      {/* 2. Compact Farm Health Snapshot */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-lg sm:text-xl font-extrabold text-forest flex items-center gap-2">
-            <Activity className="w-5 h-5 text-harvest" />
-            <span>{t('farmHealthTitle')}</span>
-          </h3>
-          <span className="text-[11px] font-bold text-charcoal-muted">
-            {t('dashTapDetails')}
-          </span>
-        </div>
+      {/* 2. Unified Farm Status Card */}
+      <div className="space-y-3">
+        <h3 className="text-lg font-bold text-forest">
+          {t('farmHealthTitle')}
+        </h3>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          {healthItems.map((item, idx) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={idx}
-                onClick={() => onTabChange(item.tab)}
-                className="text-left bg-paper-card p-4 rounded-2xl border border-paper-dark shadow-xs card-interactive flex flex-col gap-2"
-              >
-                <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${item.iconBg}`}>
-                  <Icon className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-[11px] font-bold text-charcoal-muted uppercase tracking-wide">
-                    {item.label}
+        <div className="bg-paper-card rounded-xl border border-paper-dark shadow-soft-natural overflow-hidden">
+          <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-paper-dark/70">
+            {healthMetrics.map((m, idx) => {
+              const Icon = m.icon;
+              return (
+                <button
+                  key={idx}
+                  onClick={() => onTabChange(m.tab)}
+                  className="text-left p-4 sm:p-5 hover:bg-paper transition-colors flex flex-col gap-1.5"
+                >
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-charcoal-muted">
+                    <Icon className={`w-4 h-4 shrink-0 ${m.color}`} />
+                    <span className="truncate">{m.label}</span>
+                  </div>
+                  <p className="text-sm sm:text-base font-bold text-forest leading-snug">
+                    {m.value}
                   </p>
-                  <p className={`text-sm font-black mt-0.5 leading-snug ${item.valueColor}`}>
-                    {item.value}
-                  </p>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+                </button>
+              );
+            })}
+          </div>
 
-        {/* Highlighted Recommended Action Banner */}
-        <button
-          onClick={() => onTabChange('weather')}
-          className="w-full text-left bg-forest text-paper rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-soft-natural hover:bg-forest-light transition-colors"
-        >
-          <div className="flex items-start sm:items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-harvest text-forest-dark flex items-center justify-center shrink-0">
-              <Leaf className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-[11px] font-extrabold text-harvest-amber uppercase tracking-wider">
-                {t('healthAction')} • {profile.district}
-              </p>
-              <p className="text-sm sm:text-base font-bold text-paper mt-0.5">
+          {/* Calm actionable advice footer row */}
+          <button
+            onClick={() => onTabChange('weather')}
+            className="w-full text-left border-t border-paper-dark/70 border-l-4 border-l-harvest bg-harvest-pale/45 hover:bg-harvest-pale/75 px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 transition-colors"
+          >
+            <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+              <AlertCircle className="w-4 h-4 text-harvest shrink-0 mt-0.5 sm:mt-0" />
+              <p className="text-xs sm:text-sm font-medium text-forest">
+                <span className="font-bold">{t('healthAction')}: </span>
                 {t('healthActionVal')}
               </p>
             </div>
-          </div>
-          <span className="inline-flex items-center gap-1 text-xs font-extrabold text-harvest-amber shrink-0">
-            <span>{t('navWeather')}</span>
-            <ChevronRight className="w-4 h-4" />
-          </span>
-        </button>
+            <ChevronRight className="w-4 h-4 text-harvest shrink-0" />
+          </button>
+        </div>
       </div>
 
-      {/* 3. Quick Questions Strip */}
-      <div className="bg-paper-card rounded-3xl p-5 sm:p-6 border border-paper-dark shadow-soft-natural space-y-4">
+      {/* 3. Quick Questions */}
+      <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-base sm:text-lg font-extrabold text-forest">
+          <h3 className="text-lg font-bold text-forest">
             {t('dashPopularTitle')}
           </h3>
           <button
             onClick={onMicClick}
-            className="text-xs font-extrabold text-harvest hover:underline shrink-0"
+            className="text-xs font-semibold text-leaf hover:text-forest transition-colors shrink-0"
           >
             {t('dashAskOwn')}
           </button>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {t('quickQuestions').map((q, idx) => (
             <button
               key={idx}
               onClick={onMicClick}
-              className="px-3.5 py-2 rounded-xl bg-paper hover:bg-leaf-pale border border-paper-dark hover:border-leaf text-xs font-semibold text-forest transition-all text-left flex items-center gap-2"
+              className="text-left bg-paper-card hover:bg-paper-muted border border-paper-dark px-4 py-3 rounded-xl flex items-center justify-between gap-3 transition-colors"
             >
-              <Mic className="w-3.5 h-3.5 text-harvest shrink-0" />
-              <span>{q}</span>
+              <span className="text-sm font-medium text-forest">{q}</span>
+              <Mic className="w-4 h-4 text-charcoal-muted shrink-0" />
             </button>
           ))}
         </div>
       </div>
 
-      {/* 4. Explore More Farm Tools */}
-      <div className="space-y-4">
-        <h3 className="text-lg sm:text-xl font-extrabold text-forest">
+      {/* 4. More Tools */}
+      <div className="space-y-3">
+        <h3 className="text-lg font-bold text-forest">
           {t('dashMoreTools')}
         </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-paper-card rounded-xl border border-paper-dark shadow-soft-natural divide-y divide-paper-dark/70 overflow-hidden">
           {secondaryTools.map((tool) => {
             const Icon = tool.icon;
             return (
               <button
                 key={tool.id}
                 onClick={() => onTabChange(tool.id)}
-                className="text-left bg-paper-card p-4 rounded-2xl border border-paper-dark shadow-xs card-interactive flex items-center gap-3.5 group"
+                className="w-full text-left px-4 sm:px-5 py-4 hover:bg-paper transition-colors flex items-center gap-3.5 group"
               >
-                <div className="w-11 h-11 rounded-xl bg-paper-muted text-forest group-hover:bg-forest group-hover:text-harvest-amber flex items-center justify-center shrink-0 transition-colors">
+                <div className="w-10 h-10 rounded-lg bg-paper-muted text-forest flex items-center justify-center shrink-0">
                   <Icon className="w-5 h-5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-extrabold text-forest truncate">{tool.title}</p>
-                  <p className="text-xs text-charcoal-muted line-clamp-1 mt-0.5">{tool.desc}</p>
+                  <p className="text-sm font-bold text-forest">{tool.title}</p>
+                  <p className="text-xs text-charcoal-muted mt-0.5 truncate">{tool.desc}</p>
                 </div>
                 <ChevronRight className="w-4 h-4 text-charcoal-muted group-hover:text-forest shrink-0" />
               </button>

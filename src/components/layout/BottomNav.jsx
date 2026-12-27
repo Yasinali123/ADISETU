@@ -5,55 +5,44 @@ import { Home, Camera, Mic, Compass, CloudSun } from 'lucide-react';
 export const BottomNav = ({ activeTab, setActiveTab }) => {
   const { t } = useLanguage();
 
-  const NavBtn = ({ id, icon: Icon, label }) => {
-    const isActive = activeTab === id;
-    return (
-      <button
-        onClick={() => setActiveTab(id)}
-        className={`flex flex-col items-center justify-center gap-0.5 w-16 py-1 rounded-xl transition-all active:scale-95 ${
-          isActive ? 'text-forest font-bold' : 'text-charcoal-muted hover:text-forest'
-        }`}
-      >
-        <div
-          className={`px-3 py-1 rounded-full transition-colors ${
-            isActive ? 'bg-leaf-pale text-forest' : 'bg-transparent'
-          }`}
-        >
-          <Icon className="w-5 h-5" />
-        </div>
-        <span className="text-[11px] leading-tight truncate max-w-[64px]">
-          {label}
-        </span>
-      </button>
-    );
-  };
+  const items = [
+    { id: 'home', icon: Home, label: t('navHome') },
+    { id: 'scan', icon: Camera, label: t('navScan') },
+    { id: 'voice', icon: Mic, label: t('btnSpeak') },
+    { id: 'recommend', icon: Compass, label: t('navRecommend') },
+    { id: 'weather', icon: CloudSun, label: t('navWeather') },
+  ];
 
   return (
     <nav
       aria-label="Mobile navigation"
-      className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-paper-card/95 backdrop-blur-lg border-t border-paper-dark px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-elevated-farm"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-paper-card/98 backdrop-blur-md border-t border-paper-dark px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
     >
-      <div className="flex items-end justify-around max-w-md mx-auto relative">
-        <NavBtn id="home" icon={Home} label={t('navHome')} />
-        <NavBtn id="scan" icon={Camera} label={t('navScan')} />
-
-        {/* Elevated Center Voice Button */}
-        <div className="relative -top-4 flex flex-col items-center">
-          <button
-            onClick={() => setActiveTab('voice')}
-            aria-label={t('btnSpeak')}
-            className={`w-14 h-14 rounded-full flex items-center justify-center border-4 border-paper transition-all active:scale-95 ${
-              activeTab === 'voice'
-                ? 'bg-harvest text-forest-dark shadow-glow-harvest scale-105'
-                : 'bg-forest text-harvest-amber shadow-glow-mic hover:scale-105'
-            }`}
-          >
-            <Mic className="w-6 h-6" />
-          </button>
-        </div>
-
-        <NavBtn id="recommend" icon={Compass} label={t('navRecommend')} />
-        <NavBtn id="weather" icon={CloudSun} label={t('navWeather')} />
+      <div className="grid grid-cols-5 max-w-md mx-auto">
+        {items.map((item) => {
+          const Icon = item.icon;
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id)}
+              className={`flex flex-col items-center justify-center gap-1 py-1 min-h-[48px] transition-colors ${
+                isActive ? 'text-forest' : 'text-charcoal-muted'
+              }`}
+            >
+              <span
+                className={`px-3 py-1 rounded-full transition-colors ${
+                  isActive ? 'bg-leaf-pale text-forest' : ''
+                }`}
+              >
+                <Icon className={`w-5 h-5 ${item.id === 'voice' && isActive ? 'text-forest' : ''}`} />
+              </span>
+              <span className={`text-[11px] leading-none truncate max-w-[68px] ${isActive ? 'font-bold' : 'font-medium'}`}>
+                {item.label}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </nav>
   );
