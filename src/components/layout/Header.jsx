@@ -88,7 +88,7 @@ export const Header = ({ activeTab, setActiveTab, isAdminMode, setIsAdminMode })
                   {t('brandName')}
                 </span>
                 <span className="hidden sm:inline-flex bg-harvest-pale text-harvest text-[10px] uppercase font-black px-2 py-0.5 rounded-full border border-harvest/30">
-                  Jharkhand
+                  {t('brandBadge')}
                 </span>
               </div>
               <p className="text-[11px] text-charcoal-muted hidden xl:block font-medium mt-0.5">
@@ -222,7 +222,7 @@ export const Header = ({ activeTab, setActiveTab, isAdminMode, setIsAdminMode })
               ) : (
                 <>
                   <LogIn className="w-4 h-4 text-harvest" />
-                  <span className="hidden xl:inline">Sign In</span>
+                  <span className="hidden xl:inline">{t('btnSignIn')}</span>
                 </>
               )}
             </button>
@@ -244,12 +244,12 @@ export const Header = ({ activeTab, setActiveTab, isAdminMode, setIsAdminMode })
               {isAdminMode ? (
                 <>
                   <ShieldCheck className="w-4 h-4 text-harvest" />
-                  <span className="hidden xl:inline">Expert</span>
+                  <span className="hidden xl:inline">{t('labelAdmin')}</span>
                 </>
               ) : (
                 <>
                   <UserCheck className="w-4 h-4 text-leaf" />
-                  <span className="hidden xl:inline">Farmer</span>
+                  <span className="hidden xl:inline">{t('labelFarmer')}</span>
                 </>
               )}
             </button>
@@ -275,7 +275,7 @@ export const Header = ({ activeTab, setActiveTab, isAdminMode, setIsAdminMode })
           <div className="flex items-center justify-between p-3 rounded-2xl bg-paper border border-paper-dark">
             <span className="text-xs font-extrabold text-forest flex items-center gap-1.5">
               <Globe className="w-4 h-4 text-harvest" />
-              Language
+              {t('labelLanguage')}
             </span>
             <div className="flex bg-paper-card p-1 rounded-xl border border-paper-dark">
               {[
@@ -330,10 +330,10 @@ export const Header = ({ activeTab, setActiveTab, isAdminMode, setIsAdminMode })
           >
             <span className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-harvest" />
-              {isAdminMode ? 'Switch to Farmer View' : 'KVK Expert Dashboard'}
+              {isAdminMode ? t('btnSwitchFarmer') : t('btnSwitchAdmin')}
             </span>
             <span className="text-[10px] uppercase font-bold text-harvest bg-paper px-2 py-0.5 rounded-full">
-              {isAdminMode ? 'Farmer' : 'Admin'}
+              {isAdminMode ? t('labelFarmer') : t('labelAdmin')}
             </span>
           </button>
 

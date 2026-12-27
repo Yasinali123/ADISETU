@@ -18,7 +18,7 @@ export const HeroSection = ({ onStartFarm, onScanClick }) => {
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-paper-card border border-paper-dark shadow-xs">
             <span className="w-2 h-2 rounded-full bg-leaf animate-pulse" />
             <span className="text-[11px] font-bold text-forest tracking-wide uppercase">
-              Voice-First Farm AI • Jharkhand
+              {t('heroBadge')}
             </span>
           </div>
 
@@ -58,11 +58,11 @@ export const HeroSection = ({ onStartFarm, onScanClick }) => {
             </span>
             <span className="inline-flex items-center gap-1.5">
               <CloudSun className="w-3.5 h-3.5 text-harvest-amber" />
-              28°C • Rain in 36h
+              {t('heroWeatherFallback')}
             </span>
             <span className="inline-flex items-center gap-1.5 text-forest">
               <Sparkles className="w-3.5 h-3.5 text-leaf" />
-              English • हिन्दी • ᱥᱟᱱᱛᱟᱲᱤ
+              {t('footerDialect1')} • {t('footerDialect2')} • {t('footerDialect3')}
             </span>
           </div>
         </div>
@@ -87,18 +87,18 @@ export const HeroSection = ({ onStartFarm, onScanClick }) => {
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 text-[11px] font-bold text-leaf uppercase tracking-wider">
                     <Sparkles className="w-3.5 h-3.5 text-harvest" />
-                    <span>Live Leaf Check</span>
+                    <span>{t('heroLiveCheck')}</span>
                   </div>
                   <p className="text-sm font-extrabold text-forest truncate mt-0.5">
-                    Early Leaf Blight Detected
+                    {t('heroLiveIssue')}
                   </p>
                   <p className="text-xs text-charcoal-muted truncate">
-                    Tap to scan your crop photo
+                    {t('heroLiveSub')}
                   </p>
                 </div>
                 <div className="text-right shrink-0 bg-harvest-pale px-3 py-1.5 rounded-xl border border-harvest/25">
                   <p className="text-base font-black text-harvest leading-none">91%</p>
-                  <p className="text-[10px] uppercase font-bold text-forest mt-0.5">Match</p>
+                  <p className="text-[10px] uppercase font-bold text-forest mt-0.5">{t('heroLiveMatch')}</p>
                 </div>
               </div>
             </div>

@@ -49,8 +49,8 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
   }, [profile.district]);
 
   const weatherBadge = liveWeather
-    ? `${liveWeather.currentTemp}°C • ${liveWeather.rainNext24h}% rain`
-    : 'Loading...';
+    ? `${liveWeather.currentTemp}°C • ${liveWeather.rainNext24h}% ${t('labelRain')}`
+    : t('labelLoading');
 
   const mainActions = [
     {
@@ -60,7 +60,7 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
       icon: Mic,
       accent: 'bg-forest text-harvest-amber',
       ring: 'hover:border-forest',
-      badge: 'Voice First',
+      badge: t('badgeVoiceFirst'),
       onClick: onMicClick,
     },
     {
@@ -70,7 +70,7 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
       icon: Camera,
       accent: 'bg-leaf text-paper',
       ring: 'hover:border-leaf',
-      badge: 'AI Vision',
+      badge: t('badgeAiVision'),
       onClick: onScanClick,
     },
     {
@@ -80,7 +80,7 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
       icon: Compass,
       accent: 'bg-harvest text-forest-dark',
       ring: 'hover:border-harvest',
-      badge: 'Smart Plan',
+      badge: t('badgeSmartPlan'),
       onClick: () => onTabChange('recommend'),
     },
     {
@@ -115,7 +115,7 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
     {
       tab: 'weather',
       label: t('healthWeather'),
-      value: liveWeather ? `${liveWeather.currentTemp}°C • ${liveWeather.condition}` : t('healthWeatherVal'),
+      value: liveWeather ? `${liveWeather.currentTemp}°C • ${liveWeather.rainNext24h}% ${t('labelRain')}` : t('healthWeatherVal'),
       icon: CloudRain,
       iconBg: 'bg-paper-muted text-forest',
       valueColor: 'text-forest',
@@ -125,8 +125,8 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
       label: t('healthRisk'),
       value: liveWeather
         ? liveWeather.humidity >= 78 || liveWeather.rainNext24h >= 60
-          ? 'High Fungal Risk'
-          : 'Low Fungal Risk'
+          ? t('labelRiskHigh')
+          : t('labelRiskLow')
         : t('healthRiskVal'),
       icon: ShieldAlert,
       iconBg: 'bg-harvest-pale text-harvest',
@@ -191,7 +191,7 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
         {showProfileEdit && (
           <div className="bg-paper-card rounded-2xl p-4 border-2 border-leaf/40 shadow-soft-natural grid grid-cols-1 sm:grid-cols-3 gap-3 animate-fadeIn">
             <div>
-              <label className="text-[11px] font-bold text-forest uppercase block mb-1">District</label>
+              <label className="text-[11px] font-bold text-forest uppercase block mb-1">{t('labelDistrict')}</label>
               <select
                 value={profile.district}
                 onChange={(e) => updateProfile({ district: e.target.value })}
@@ -203,7 +203,7 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
               </select>
             </div>
             <div>
-              <label className="text-[11px] font-bold text-forest uppercase block mb-1">Primary Crop</label>
+              <label className="text-[11px] font-bold text-forest uppercase block mb-1">{t('labelPrimaryCrop')}</label>
               <select
                 value={profile.crop}
                 onChange={(e) => updateProfile({ crop: e.target.value })}
@@ -215,7 +215,7 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
               </select>
             </div>
             <div>
-              <label className="text-[11px] font-bold text-forest uppercase block mb-1">Land Size (Acres)</label>
+              <label className="text-[11px] font-bold text-forest uppercase block mb-1">{t('labelLandSize')}</label>
               <input
                 type="number"
                 step="0.5"
@@ -317,7 +317,7 @@ export const DashboardOverview = ({ onMicClick, onScanClick, onTabChange }) => {
                 {t('healthAction')} • {profile.district}
               </p>
               <p className="text-sm sm:text-base font-bold text-paper mt-0.5">
-                {liveWeather?.actionAdvice || t('healthActionVal')}
+                {t('healthActionVal')}
               </p>
             </div>
           </div>

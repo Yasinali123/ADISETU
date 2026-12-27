@@ -13,6 +13,13 @@ const LanguageContext = createContext();
 export const LanguageProvider = ({ children }) => {
   // Default to Hindi ('hi') for Jharkhand farmer focus, easily switchable to 'en' or 'sat'
   const [lang, setLang] = useState('hi');
+
+  // Keep <html lang="..."> synced with selected UI language
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = lang;
+    }
+  }, [lang]);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [audioText, setAudioText] = useState('');
   
