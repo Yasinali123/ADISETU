@@ -54,8 +54,16 @@ const ScreenLoader = () => (
 
 function MainContent() {
   const { t } = useLanguage();
-  const [activeTab, setActiveTab] = useState('home');
+  const [activeTab, setActiveTabState] = useState('home');
+  const [voiceAutoStartToken, setVoiceAutoStartToken] = useState(0);
   const [isAdminMode, setIsAdminMode] = useState(false);
+
+  const setActiveTab = (tab) => {
+    setActiveTabState(tab);
+    if (tab === 'voice') {
+      setVoiceAutoStartToken((n) => n + 1);
+    }
+  };
 
   // Scroll back to top smoothly whenever switching screens
   useEffect(() => {
@@ -120,7 +128,7 @@ function MainContent() {
               {activeTab === 'recommend' && <CropRecommendation />}
               {activeTab === 'weather' && <WeatherIntelligence />}
               {activeTab === 'soil' && <SoilAdvisory />}
-              {activeTab === 'voice' && <VoiceInterface />}
+              {activeTab === 'voice' && <VoiceInterface autoStartToken={voiceAutoStartToken} />}
               {activeTab === 'knowledge' && <LocalKnowledge />}
               {activeTab === 'map' && <JharkhandMap />}
               {activeTab === 'history' && <FarmHistory />}

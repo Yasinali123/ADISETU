@@ -55,9 +55,84 @@ export const VoiceAgentWidget = ({ onOpenVoiceTab }) => {
   }, []);
 
   const toggleWidget = () => {
-    setIsOpen(!isOpen);
     stopAudio();
     setWidgetError('');
+    if (!isOpen) {
+      setIsOpen(true);
+      // One-tap: start listening immediately inside the same click gesture
+      if (!isListening && !isProcessing) {
+        startWidgetListening();
+      }
+    } else {
+      if (recognitionRef.current && isListening) {
+        try { recognitionRef.current.stop(); } catch {}
+      }
+      setIsListening(false);
+      setIsOpen(false);
+    }
+  };
+
+  const startWidgetListening = () => {
+    setTranscript('');
+    setAiAnswer('');
+    latestSpeechRef.current = '';
+    querySentRef.current = false;
+
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const recognition = new SpeechRecognition();
+      recognition.lang = lang === 'hi' ? 'hi-IN' : lang === 'sat' ? 'hi-IN' : 'en-US';
+      recognition.continuous = false;
+      recognition.interimResults = true;
+
+      recognition.onstart = () => {
+        setIsListening(true);
+        setWidgetError('');
+      };
+
+      recognition.onresult = (e) => {
+        let text = '';
+        for (let i = 0; i < e.results.length; i++) {
+          text += e.results[i][0].transcript;
+        }
+        latestSpeechRef.current = text;
+        setTranscript(text);
+      };
+
+      recognition.onerror = (err) => {
+        console.warn('[Widget Voice Recognition Error]:', err.error);
+        setIsListening(false);
+        if (err.error === 'not-allowed') {
+          setWidgetError('Microphone permission denied. Please allow microphone in browser or type below.');
+        } else if (err.error === 'no-speech') {
+          setWidgetError('No speech detected. Please speak clearly, or type your question.');
+        } else if (err.error !== 'aborted') {
+          setWidgetError('Voice recognition issue. Please type your question below.');
+        }
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+        const captured = latestSpeechRef.current?.trim();
+        if (captured && !querySentRef.current) {
+          querySentRef.current = true;
+          processWidgetQuery(captured);
+        }
+      };
+
+      recognitionRef.current = recognition;
+
+      try {
+        recognition.start();
+      } catch (err) {
+        console.warn('[Widget Mic Start Exception]:', err);
+        setWidgetError('Could not start microphone. Please type your question below.');
+        inputRef.current?.focus();
+      }
+    } else {
+      setWidgetError('Voice recognition is not supported in this browser. Please type below or tap a suggested topic.');
+      inputRef.current?.focus();
+    }
   };
 
   const handleMicToggle = () => {
@@ -78,66 +153,7 @@ export const VoiceAgentWidget = ({ onOpenVoiceTab }) => {
         processWidgetQuery(captured);
       }
     } else {
-      setTranscript('');
-      setAiAnswer('');
-      latestSpeechRef.current = '';
-      querySentRef.current = false;
-
-      if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-        const recognition = new SpeechRecognition();
-        recognition.lang = lang === 'hi' ? 'hi-IN' : lang === 'sat' ? 'hi-IN' : 'en-US';
-        recognition.continuous = false;
-        recognition.interimResults = true;
-
-        recognition.onstart = () => {
-          setIsListening(true);
-          setWidgetError('');
-        };
-
-        recognition.onresult = (e) => {
-          let text = '';
-          for (let i = 0; i < e.results.length; i++) {
-            text += e.results[i][0].transcript;
-          }
-          latestSpeechRef.current = text;
-          setTranscript(text);
-        };
-
-        recognition.onerror = (err) => {
-          console.warn('[Widget Voice Recognition Error]:', err.error);
-          setIsListening(false);
-          if (err.error === 'not-allowed') {
-            setWidgetError('Microphone permission denied. Please allow microphone in browser or type below.');
-          } else if (err.error === 'no-speech') {
-            setWidgetError('No speech detected. Please speak clearly, or type your question.');
-          } else if (err.error !== 'aborted') {
-            setWidgetError('Voice recognition issue. Please type your question below.');
-          }
-        };
-
-        recognition.onend = () => {
-          setIsListening(false);
-          const captured = latestSpeechRef.current?.trim();
-          if (captured && !querySentRef.current) {
-            querySentRef.current = true;
-            processWidgetQuery(captured);
-          }
-        };
-
-        recognitionRef.current = recognition;
-
-        try {
-          recognition.start();
-        } catch (err) {
-          console.warn('[Widget Mic Start Exception]:', err);
-          setWidgetError('Could not start microphone. Please type your question below.');
-          inputRef.current?.focus();
-        }
-      } else {
-        setWidgetError('Voice recognition is not supported in this browser. Please type below or tap a suggested topic.');
-        inputRef.current?.focus();
-      }
+      startWidgetListening();
     }
   };
 

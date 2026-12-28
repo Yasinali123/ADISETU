@@ -25,7 +25,7 @@ import {
   MessageSquare
 } from 'lucide-react';
 
-export const VoiceInterface = () => {
+export const VoiceInterface = ({ autoStartToken = 0 }) => {
   const { 
     lang, 
     setLang, 
@@ -69,6 +69,7 @@ export const VoiceInterface = () => {
   const latestTranscriptRef = useRef('');
   const queryProcessedRef = useRef(false);
   const textInputRef = useRef(null);
+  const lastAutoStartRef = useRef(0);
 
   // Diverse quick agricultural questions for testing and quick access
   const quickQuestionsByLang = {
@@ -216,6 +217,36 @@ export const VoiceInterface = () => {
       textInputRef.current?.focus();
     }
   };
+
+  // One-tap auto-listen when opened via any Speak/Mic button in the app
+  useEffect(() => {
+    if (!autoStartToken || autoStartToken === lastAutoStartRef.current) return;
+    lastAutoStartRef.current = autoStartToken;
+
+    const timer = setTimeout(() => {
+      if (isListening || isProcessing) return;
+      stopAudio();
+      setTranscript('');
+      setAiResponse('');
+      latestTranscriptRef.current = '';
+      queryProcessedRef.current = false;
+      setErrorMessage('');
+
+      if (lang === 'sat') {
+        startSanthaliMicRecording();
+      } else if (recognitionRef.current) {
+        try {
+          recognitionRef.current.lang = lang === 'hi' ? 'hi-IN' : 'en-US';
+          recognitionRef.current.start();
+        } catch {
+          // If browser blocks auto-start before gesture propagation, mic button stays ready
+        }
+      }
+    }, 120);
+
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStartToken]);
 
   const stopSanthaliMicRecording = () => {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
