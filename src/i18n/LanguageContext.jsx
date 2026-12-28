@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { translations } from './translations';
 import { 
   playSarvamAudio, 
@@ -22,6 +22,7 @@ export const LanguageProvider = ({ children }) => {
   }, [lang]);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [audioText, setAudioText] = useState('');
+  const playbackTokenRef = useRef(0);
   
   // Sarvam AI Voice & Translation Settings
   const [isSarvamVoiceActive, setIsSarvamVoiceActive] = useState(true);
@@ -35,44 +36,54 @@ export const LanguageProvider = ({ children }) => {
     return langDict[key] || translations['en'][key] || key;
   };
 
-  // Indian Accent Text-to-Speech via Sarvam AI with WebSpeech Fallback
+  // Indian Accent Text-to-Speech via Sarvam AI with single-shot WebSpeech fallback (never repeats)
   const playAudioResponse = async (textToSpeak, targetLangOverride = null, customSpeaker = null) => {
     const speakLang = targetLangOverride || lang;
     const speakerToUse = customSpeaker || selectedVoice || (speakLang === 'hi' ? 'ritu' : 'simran');
 
     stopAudio();
-
     if (!textToSpeak || !textToSpeak.trim()) return;
 
+    const myToken = ++playbackTokenRef.current;
     setAudioText(textToSpeak);
     setIsPlayingAudio(true);
 
     if (isSarvamVoiceActive) {
+      let fellBack = false;
       try {
         await playSarvamAudio(
           textToSpeak,
           speakLang,
           speakerToUse,
-          () => setIsPlayingAudio(true),
-          () => setIsPlayingAudio(false),
-          (err) => {
-            console.warn('[Sarvam AI TTS Error] Falling back to browser speech synthesis:', err);
-            fallbackWebSpeech(textToSpeak, speakLang);
+          () => {
+            if (playbackTokenRef.current === myToken) setIsPlayingAudio(true);
+            else stopSarvamAudio();
+          },
+          () => {
+            if (playbackTokenRef.current === myToken) setIsPlayingAudio(false);
+          },
+          () => {
+            // Do not double-trigger fallback here; catch block handles it exactly once
           },
           sarvamApiKey
         );
         return;
       } catch (err) {
-        console.warn('[Sarvam AI Play Failure] Using WebSpeech fallback:', err);
-        fallbackWebSpeech(textToSpeak, speakLang);
+        if (playbackTokenRef.current !== myToken) return;
+        console.warn('[Sarvam AI TTS Error] Falling back once to browser speech:', err?.message || err);
+        if (!fellBack) {
+          fellBack = true;
+          fallbackWebSpeech(textToSpeak, speakLang, myToken);
+        }
         return;
       }
     }
 
-    fallbackWebSpeech(textToSpeak, speakLang);
+    fallbackWebSpeech(textToSpeak, speakLang, myToken);
   };
 
-  const fallbackWebSpeech = (textToSpeak, speakLang) => {
+  const fallbackWebSpeech = (textToSpeak, speakLang, token) => {
+    if (token !== undefined && playbackTokenRef.current !== token) return;
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
       const langMap = {
@@ -90,18 +101,25 @@ export const LanguageProvider = ({ children }) => {
       };
       const utterance = new SpeechSynthesisUtterance(textToSpeak);
       utterance.lang = langMap[speakLang] || 'en-IN';
-      utterance.rate = 0.9;
-      
-      utterance.onend = () => setIsPlayingAudio(false);
-      utterance.onerror = () => setIsPlayingAudio(false);
+      utterance.rate = 0.95;
+
+      utterance.onend = () => {
+        if (token === undefined || playbackTokenRef.current === token) setIsPlayingAudio(false);
+      };
+      utterance.onerror = () => {
+        if (token === undefined || playbackTokenRef.current === token) setIsPlayingAudio(false);
+      };
 
       window.speechSynthesis.speak(utterance);
     } else {
-      setTimeout(() => setIsPlayingAudio(false), 4000);
+      setTimeout(() => {
+        if (token === undefined || playbackTokenRef.current === token) setIsPlayingAudio(false);
+      }, 4000);
     }
   };
 
   const stopAudio = () => {
+    playbackTokenRef.current += 1;
     stopSarvamAudio();
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();

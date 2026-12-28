@@ -71,6 +71,9 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
   const queryProcessedRef = useRef(false);
   const textInputRef = useRef(null);
   const lastAutoStartRef = useRef(0);
+  const isHoldingRef = useRef(false);
+  const inFlightQueryRef = useRef(false);
+  const lastSpokenIdRef = useRef('');
 
   // Diverse quick agricultural questions for testing and quick access
   const quickQuestionsByLang = {
@@ -254,10 +257,9 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
 
           if (recognizedText) {
             setTranscript(recognizedText);
-            // Display recognized text inside the input box so farmer can verify/edit before sending
             setTextInput(recognizedText);
-            setIsProcessing(false);
-            textInputRef.current?.focus();
+            // Automatically answer & speak immediately once finger is released (no second tap!)
+            processQuery(recognizedText);
           } else {
             setIsProcessing(false);
             setTranscript('');
@@ -448,8 +450,37 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
     setErrorMessage('');
   };
 
+  const handleMicPressStart = (e) => {
+    e?.preventDefault();
+    if (isHoldingRef.current || isProcessing || inFlightQueryRef.current) return;
+    isHoldingRef.current = true;
+    stopAudio(); // Immediately silence any previous voice playback
+    setTranscript('');
+    setAiResponse('');
+    latestTranscriptRef.current = '';
+    queryProcessedRef.current = false;
+    setErrorMessage('');
+    startRealMicRecording(false);
+  };
+
+  const handleMicPressEnd = (e) => {
+    e?.preventDefault();
+    if (!isHoldingRef.current) return;
+    isHoldingRef.current = false;
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+      mediaRecorderRef.current.stop();
+      setIsListening(false);
+    } else if (recognitionRef.current && isListening) {
+      try { recognitionRef.current.stop(); } catch {}
+      setIsListening(false);
+    }
+  };
+
   const processQuery = async (queryText) => {
     if (!queryText || !queryText.trim()) return;
+    if (inFlightQueryRef.current) return; // Prevent duplicate requests & repeated speech
+    inFlightQueryRef.current = true;
+    stopAudio();
     const cleanQuery = queryText.trim();
 
     // Add user question to multi-turn conversation history
@@ -467,16 +498,14 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
     setErrorMessage('');
 
     try {
-      console.log('[ADISETU Voice] Submitting question to AI:', cleanQuery);
       const detectedQueryLang = detectLanguageFromText(cleanQuery, lang);
-      // Pass full conversation history so Groq AI knows previous questions & provides fresh, tailored answers
       const answer = await askGrokAI(cleanQuery, detectedQueryLang.code, customKey, chatHistory);
-      console.log('[ADISETU Voice] Received AI Answer:', answer, '| Lang:', detectedQueryLang.code);
 
       const detectedAnswerLang = detectLanguageFromText(answer, detectedQueryLang.code);
+      const answerId = 'ai_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
 
       const assistantMsg = {
-        id: 'ai_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+        id: answerId,
         role: 'assistant',
         content: answer,
         lang: detectedAnswerLang.code,
@@ -486,15 +515,23 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
       setChatHistory(prev => [...prev, assistantMsg]);
       setAiResponse(answer);
       setIsProcessing(false);
+      inFlightQueryRef.current = false;
 
-      // Play voice answer out loud in the SAME detected language
-      if (answer && !answer.startsWith('[AI Notice]') && !answer.startsWith('[AI Error]')) {
+      // Speak answer strictly ONCE for this answerId
+      if (
+        answer &&
+        !answer.startsWith('[AI Notice]') &&
+        !answer.startsWith('[AI Error]') &&
+        lastSpokenIdRef.current !== answerId
+      ) {
+        lastSpokenIdRef.current = answerId;
         playAudioResponse(answer, detectedAnswerLang.code);
       } else if (answer.startsWith('[AI Notice]') || answer.startsWith('[AI Error]')) {
         setErrorMessage(answer);
       }
     } catch (err) {
       console.error('[Process Query Error]:', err);
+      inFlightQueryRef.current = false;
       setIsProcessing(false);
       setErrorMessage('Failed to fetch response. Please check your internet connection and try again.');
     }
@@ -739,9 +776,9 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
               </div>
             )}
 
-            {/* Giant Mic Centerpiece */}
+            {/* Giant Hold-to-Talk Mic Centerpiece */}
             <div className="py-4 flex justify-center">
-              <div className="relative cursor-pointer" onClick={handleMicToggle}>
+              <div className="relative select-none">
                 
                 {/* Wave Ripple Effects */}
                 {isListening && (
@@ -752,18 +789,32 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
                 )}
 
                 <button
-                  className={`w-32 h-32 sm:w-40 sm:h-40 rounded-full flex flex-col items-center justify-center border-4 border-paper shadow-glow-mic transition-all transform hover:scale-105 active:scale-95 ${
+                  type="button"
+                  onPointerDown={handleMicPressStart}
+                  onPointerUp={handleMicPressEnd}
+                  onPointerCancel={handleMicPressEnd}
+                  onPointerLeave={handleMicPressEnd}
+                  onContextMenu={(e) => e.preventDefault()}
+                  disabled={isProcessing}
+                  style={{ touchAction: 'none', WebkitUserSelect: 'none' }}
+                  className={`w-36 h-36 sm:w-44 sm:h-44 rounded-full flex flex-col items-center justify-center border-4 border-paper shadow-glow-mic transition-all select-none ${
                     isListening
                       ? 'bg-harvest text-forest-dark scale-110 shadow-glow-harvest'
                       : isPlayingAudio
-                      ? 'bg-emerald-500 text-paper scale-105 animate-pulse'
-                      : 'bg-forest-light text-harvest-amber hover:bg-forest-subtle'
+                      ? 'bg-emerald-500 text-paper scale-105'
+                      : isProcessing
+                      ? 'bg-forest-subtle text-paper opacity-80 cursor-wait'
+                      : 'bg-forest-light text-harvest-amber hover:bg-forest-subtle active:scale-105'
                   }`}
-                  title={isListening ? "Tap to finish speaking" : "Tap to speak your question"}
+                  title="Hold to speak, release to get instant answer"
                 >
-                  <Mic className={`w-14 h-14 sm:w-16 sm:h-16 ${isListening ? 'animate-bounce text-forest-dark' : 'text-harvest-amber'}`} />
-                  <span className="text-xs font-black uppercase tracking-wider mt-1 text-paper">
-                    {isListening ? (lang === 'sat' ? 'Recording... Tap to Send' : 'Listening... (Tap to Send)') : 'Tap to Speak'}
+                  <Mic className={`w-14 h-14 sm:w-16 sm:h-16 ${isListening ? 'animate-pulse text-forest-dark' : 'text-harvest-amber'}`} />
+                  <span className="text-[11px] font-black uppercase tracking-wider mt-1 px-2 text-center leading-tight">
+                    {isListening
+                      ? (lang === 'hi' ? 'सुन रहे हैं... छोड़ें' : lang === 'sat' ? 'ᱟᱸᱡᱚᱢᱮᱫᱟ... ᱟᱲᱟᱜ ᱢᱮ' : 'Release to Send')
+                      : isProcessing
+                      ? (lang === 'hi' ? 'उत्तर बन रहा है...' : 'Thinking...')
+                      : (lang === 'hi' ? 'दबाकर बोलें' : lang === 'sat' ? 'ᱚᱛᱟ ᱠᱟᱛᱮ ᱨᱚᱲ ᱢᱮ' : 'Hold to Speak')}
                   </span>
                 </button>
 
