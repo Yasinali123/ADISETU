@@ -1,5 +1,6 @@
 import React from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
+import sidebarFarmImg from '../../assets/sidebar-farm.jpg';
 import {
   Sprout,
   Home,
@@ -43,9 +44,20 @@ export const Sidebar = ({
   };
 
   const renderContent = () => (
-    <div className="flex flex-col h-full bg-forest text-paper select-none">
+    <div className="relative flex flex-col h-full bg-forest text-paper select-none overflow-hidden">
+      {/* Seamless Forest Green Farm & Tractor Illustration at Bottom */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[52%] z-0 overflow-hidden">
+        <img
+          src={sidebarFarmImg}
+          alt=""
+          aria-hidden="true"
+          className="w-full h-full object-cover object-bottom opacity-95"
+        />
+        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-forest via-forest/70 to-transparent" />
+      </div>
+
       {/* Brand Block */}
-      <div className="px-5 pt-6 pb-5 flex items-center justify-between lg:justify-center lg:flex-col lg:text-center border-b border-forest-light/40">
+      <div className="relative z-10 px-5 pt-6 pb-5 flex items-center justify-between lg:justify-center lg:flex-col lg:text-center border-b border-forest-light/40">
         <button
           type="button"
           onClick={() => handleSelect('home')}
@@ -75,7 +87,7 @@ export const Sidebar = ({
       </div>
 
       {/* Nav Links */}
-      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto no-scrollbar">
+      <nav className="relative z-10 flex-1 px-3 py-4 space-y-1 overflow-y-auto no-scrollbar">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = !isAdminMode && activeTab === item.id;
@@ -142,7 +154,7 @@ export const Sidebar = ({
       </nav>
 
       {/* Bottom Help Card */}
-      <div className="p-3 border-t border-forest-light/40">
+      <div className="relative z-10 p-3 border-t border-paper/10 bg-forest-dark/35 backdrop-blur-[2px]">
         <a
           href="tel:18001801551"
           className="flex items-center gap-3 p-3 rounded-xl bg-forest-light/80 hover:bg-forest-light border border-paper/10 transition-colors"
