@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/api/grok-chat",
+      "destination": "/api/grok-chat"
+    },
+    {
+      "source": "/api/mandi-prices",
+      "destination": "/api/mandi-prices"
+    },
+    {
       "source": "/api/:path*",
       "destination": "https://adisetu.onrender.com/api/:path*"
     },

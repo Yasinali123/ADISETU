@@ -59,10 +59,14 @@ export const askGrokAI = async (question, language = 'hi', customApiKey = '', hi
     }
   }
 
-  // 2. Direct Groq Cloud API Call (Client-Side fallback with dual key failover)
+  // 2. Direct Groq Cloud API Call (only if user manually entered a key in Settings)
   const clientKeys = [apiKey, apiKey2, DEFAULT_GROQ_KEY_1].filter(k => k && k.startsWith('gsk_'));
   if (clientKeys.length === 0) {
-    return 'No Groq API Key configured. Please add your Groq API key to use the live AI advisor.';
+    return detectedLang.code === 'hi'
+      ? 'अभी उत्तर नहीं मिल पाया। कृपया Vercel में GROQ_API_KEY सेट करें या थोड़ी देर बाद पुनः प्रयास करें।'
+      : detectedLang.code === 'sat'
+      ? 'ᱱᱤᱛᱚᱜ ᱞᱟᱹᱱᱟᱹᱭ ᱵᱟᱝ ᱧᱟᱢ ᱞᱮᱱᱟ᱾ ᱫᱟᱭᱟ ᱠᱟᱛᱮ ᱛᱟᱭᱚᱢ ᱛᱮ ᱟᱨᱦᱚᱸ ᱠᱩᱞᱤ ᱢᱮ᱾'
+      : 'Unable to reach the farm advisor right now. Please ensure GROQ_API_KEY is set on the server or try again shortly.';
   }
 
   const systemPrompt = buildSameLanguageSystemPrompt(detectedLang);
