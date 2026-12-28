@@ -137,8 +137,8 @@ function MainContent() {
           </Suspense>
         </main>
 
-        {/* Footer — hidden on Home dashboard for a clean full-screen dashboard look matching reference */}
-        {activeTab !== 'home' && <Footer />}
+        {/* Sleek Footer matching 3-color Forest Green design */}
+        <Footer />
       </div>
 
       {/* Mobile Bottom Navigation */}

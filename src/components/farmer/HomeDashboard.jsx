@@ -56,32 +56,45 @@ export const HomeDashboard = ({ onMicClick, onScanClick, onTabChange }) => {
       {/* LEFT MAIN COLUMN (8 cols on xl) */}
       <div className="xl:col-span-8 space-y-5 min-w-0">
         {/* 1. Hero Banner matching reference */}
-        <div className="relative rounded-3xl overflow-hidden bg-forest border border-paper-dark shadow-soft-natural min-h-[220px] sm:min-h-[260px] flex items-center">
+        <div className="relative rounded-3xl overflow-hidden bg-forest border border-paper-dark shadow-elevated-farm min-h-[240px] sm:min-h-[280px] flex items-center group">
           <img
             src="https://images.unsplash.com/photo-1595974482597-4b8da8879bc5?auto=format&fit=crop&w=1400&q=80"
             alt="Jharkhand farmer field"
-            className="absolute inset-0 w-full h-full object-cover object-right opacity-85"
+            className="absolute inset-0 w-full h-full object-cover object-right opacity-90 transition-transform duration-700 group-hover:scale-[1.03]"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-paper via-paper/90 to-paper/20" />
+          <div className="absolute inset-0 bg-gradient-to-r from-paper via-paper/92 to-paper/15" />
 
-          <div className="relative z-10 p-6 sm:p-8 max-w-md space-y-3">
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-forest tracking-tight leading-none">
+          <div className="relative z-10 p-6 sm:p-9 max-w-lg space-y-3.5">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-leaf-pale border border-forest/15 text-[11px] font-bold text-forest">
+              <MapPin className="w-3 h-3 text-harvest" />
+              <span>{profile.district}, Jharkhand • {t('currentCrop')}</span>
+            </div>
+
+            <h1 className="text-3xl sm:text-5xl font-extrabold text-forest tracking-tight leading-[1.05]">
               {t('brandName')}
             </h1>
             <p className="text-base sm:text-lg font-bold text-forest leading-snug">
               Smart Farming, Better Tomorrow
             </p>
-            <p className="text-xs sm:text-sm text-charcoal-muted leading-relaxed">
+            <p className="text-xs sm:text-sm text-charcoal-muted leading-relaxed max-w-md">
               {t('heroSubtext')}
             </p>
-            <div className="pt-1">
+            <div className="pt-1 flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={onScanClick}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-harvest-amber hover:bg-harvest text-forest-dark text-xs sm:text-sm font-extrabold transition-colors shadow-xs"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-harvest-amber hover:bg-harvest text-forest-dark text-xs sm:text-sm font-extrabold transition-all hover:shadow-md active:scale-95"
               >
                 <span>{lang === 'hi' ? 'सेवाएं देखें' : lang === 'sat' ? 'ᱥᱮᱵᱟ ᱧᱮᱞ ᱢᱮ' : 'Explore Services'}</span>
                 <ArrowRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={onMicClick}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-forest hover:bg-forest-light text-paper text-xs sm:text-sm font-bold transition-all active:scale-95"
+              >
+                <Mic className="w-4 h-4 text-harvest-amber" />
+                <span>{t('btnSpeak')}</span>
               </button>
             </div>
           </div>
@@ -275,13 +288,13 @@ export const HomeDashboard = ({ onMicClick, onScanClick, onTabChange }) => {
         </div>
 
         {/* 2. Dark Forest Green Assistant Card with Mic */}
-        <div className="bg-forest rounded-2xl p-5 text-paper shadow-soft-natural space-y-4">
+        <div className="bg-forest rounded-2xl p-5 text-paper shadow-elevated-farm space-y-4 border border-forest-light">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-extrabold text-paper truncate">
               {t('brandName')} {lang === 'hi' ? 'सहायक' : lang === 'sat' ? 'ᱥᱟᱛᱷᱤ' : 'Assistant'}
             </h3>
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-harvest-amber">
-              <span className="w-2 h-2 rounded-full bg-harvest-amber" />
+              <span className="w-2 h-2 rounded-full bg-harvest-amber animate-pulse" />
               Online
             </span>
           </div>
@@ -291,24 +304,24 @@ export const HomeDashboard = ({ onMicClick, onScanClick, onTabChange }) => {
           </p>
 
           {/* Subtle waveform */}
-          <div className="flex items-center justify-center gap-1 h-6">
-            {[10, 18, 12, 24, 14, 22, 16, 20, 10, 16, 12].map((h, i) => (
-              <span
-                key={i}
-                style={{ height: `${h}px` }}
-                className="w-1 rounded-full bg-paper/45"
-              />
-            ))}
+          <div className="flex items-center justify-center gap-1 h-7">
+            <span className="w-1 rounded-full bg-harvest-amber/60 animate-wave-1" />
+            <span className="w-1 rounded-full bg-paper/60 animate-wave-2" />
+            <span className="w-1 rounded-full bg-harvest-amber/70 animate-wave-3" />
+            <span className="w-1 rounded-full bg-paper/65 animate-wave-4" />
+            <span className="w-1 rounded-full bg-harvest-amber/60 animate-wave-5" />
+            <span className="w-1 rounded-full bg-paper/55 animate-wave-2" />
+            <span className="w-1 rounded-full bg-harvest-amber/60 animate-wave-1" />
           </div>
 
-          <div className="flex justify-center">
+          <div className="flex justify-center py-1">
             <button
               type="button"
               onClick={onMicClick}
               aria-label={t('btnSpeak')}
-              className="w-14 h-14 rounded-full bg-harvest-amber hover:bg-harvest text-forest-dark flex items-center justify-center shadow-lg transition-transform hover:scale-105 active:scale-95"
+              className="relative w-16 h-16 rounded-full bg-harvest-amber hover:bg-harvest text-forest-dark flex items-center justify-center shadow-glow-harvest ring-4 ring-harvest-amber/20 transition-transform hover:scale-105 active:scale-95"
             >
-              <Mic className="w-6 h-6" />
+              <Mic className="w-7 h-7" />
             </button>
           </div>
 
