@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useFarm } from '../../context/FarmContext';
-import { analyzeCropImage } from '../../api/cropApi';
+import { analyzeCropImage, validateCropImageFile, fileToOptimizedDataUrl } from '../../api/cropApi';
 import { 
   Camera, 
   Upload, 
@@ -64,16 +64,30 @@ export const CropScanner = ({ onVoiceClick }) => {
   const [scanError, setScanError] = useState(null);
   const [copiedText, setCopiedText] = useState(false);
 
-  const handleFileUpload = (e) => {
+  const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const base64Url = event.target.result;
-        setSelectedImage(base64Url);
-        runAnalysis(base64Url);
-      };
-      reader.readAsDataURL(file);
+    // Reset input so selecting the same file again still triggers onChange
+    e.target.value = '';
+    if (!file) return;
+
+    const validationError = validateCropImageFile(file);
+    if (validationError) {
+      setAnalysisResult(null);
+      setScanError(validationError);
+      return;
+    }
+
+    setScanError(null);
+    setAnalysisResult(null);
+    setIsScanning(true);
+
+    try {
+      const optimizedDataUrl = await fileToOptimizedDataUrl(file);
+      setSelectedImage(optimizedDataUrl);
+      await runAnalysis(optimizedDataUrl);
+    } catch (err) {
+      setIsScanning(false);
+      setScanError(err.message || 'Could not read this image file. Please try another photo.');
     }
   };
 
@@ -99,14 +113,20 @@ export const CropScanner = ({ onVoiceClick }) => {
       const result = await analyzeCropImage(imgUrl, geminiApiKey);
       setAnalysisResult(result);
 
-      if (result && result.name) {
+      if (
+        result &&
+        result.name &&
+        result.category !== 'not_agriculture' &&
+        result.category !== 'unclear_image'
+      ) {
         const displayName = result.localNames?.[lang] || result.name;
         const firstAction = (result.actions?.[lang] || result.actions?.en || [])[0] || '';
+        const confText = typeof result.confidence === 'number' ? `${result.confidence}% confidence` : 'Analysis saved';
         addHistoryEntry({
-          tag: result.category?.includes('ocr') ? 'Label OCR' : 'Disease Diagnostic',
+          tag: result.category?.includes('ocr') ? 'Label OCR' : result.category === 'uncertain' ? 'Uncertain Scan' : 'Disease Diagnostic',
           type: 'scan',
           title: `📷 ${displayName}`,
-          desc: `${result.crop ? result.crop + ' • ' : ''}${result.confidence || 90}% match (${profile.district}). ${firstAction}`.trim(),
+          desc: `${result.crop && result.crop !== 'Unknown' ? result.crop + ' • ' : ''}${confText} (${profile.district}). ${firstAction}`.trim(),
         });
       }
     } catch (err) {
@@ -440,12 +460,30 @@ export const CropScanner = ({ onVoiceClick }) => {
                 </div>
               </div>
 
+              {/* Preventive Measures (when returned by vision model) */}
+              {(() => {
+                const measures = analysisResult.preventiveMeasures?.[lang] || analysisResult.preventiveMeasures?.en || [];
+                if (!Array.isArray(measures) || measures.length === 0) return null;
+                return (
+                  <div className="space-y-2 pt-2">
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-leaf">
+                      {lang === 'hi' ? 'बचाव के उपाय' : lang === 'sat' ? 'ᱵᱟᱧᱪᱟᱣ ᱩᱯᱟᱹᱭ' : 'Preventive Measures'}
+                    </h4>
+                    <ul className="space-y-1.5 text-xs text-charcoal font-medium bg-leaf-pale/40 p-4 rounded-2xl border border-leaf/25 list-disc pl-8">
+                      {measures.map((tip, idx) => (
+                        <li key={idx}>{tip}</li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })()}
+
               {/* Weather Link Alert */}
-              {analysisResult.weatherAlert && (
+              {analysisResult.weatherAlert && (analysisResult.weatherAlert?.[lang] || analysisResult.weatherAlert?.en) && (
                 <div className="p-4 rounded-2xl bg-harvest-pale/60 border border-harvest/40 text-forest text-xs font-semibold flex items-start gap-3">
                   <CloudRain className="w-5 h-5 text-harvest shrink-0 mt-0.5" />
                   <p>
-                    {analysisResult.weatherAlert?.[lang] || analysisResult.weatherAlert?.en || analysisResult.weatherAlert}
+                    {analysisResult.weatherAlert?.[lang] || analysisResult.weatherAlert?.en}
                   </p>
                 </div>
               )}

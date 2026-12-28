@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { askGrokAI, detectLanguageFromText } from '../../api/grokApi';
+import { transcribeAudioWithWhisper } from '../../api/sttApi';
 import { SarvamStudio } from './SarvamStudio';
 import { 
   SANTHALI_STT_MODELS, 
@@ -160,63 +161,136 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
     setShowSettings(false);
   };
 
-  // Dedicated Santhali Mic Audio Recorder using Hugging Face STT Models
-  const startSanthaliMicRecording = async () => {
+  // Helper: pick best supported MediaRecorder MIME type across Android/iOS/Desktop
+  const getSupportedAudioMime = () => {
+    if (typeof MediaRecorder === 'undefined') return '';
+    const candidates = [
+      'audio/webm;codecs=opus',
+      'audio/webm',
+      'audio/mp4',
+      'audio/ogg;codecs=opus',
+      'audio/ogg',
+    ];
+    for (const mime of candidates) {
+      if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(mime)) {
+        return mime;
+      }
+    }
+    return '';
+  };
+
+  // Real microphone recorder -> /api/stt (Groq Whisper) or HF Santhali STT
+  const startRealMicRecording = async (silentOnFail = false) => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      // Fallback to Web Speech API only if MediaRecorder/getUserMedia is missing
+      startStandardMic(silentOnFail);
+      return;
+    }
+
+    // Prevent multiple concurrent sessions
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+      return;
+    }
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      mediaRecorderRef.current = new MediaRecorder(stream);
+      const chosenMime = getSupportedAudioMime();
+      const recorder = chosenMime
+        ? new MediaRecorder(stream, { mimeType: chosenMime })
+        : new MediaRecorder(stream);
+
+      mediaRecorderRef.current = recorder;
       audioChunksRef.current = [];
 
-      mediaRecorderRef.current.ondataavailable = (event) => {
-        if (event.data.size > 0) {
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
           audioChunksRef.current.push(event.data);
         }
       };
 
-      mediaRecorderRef.current.onstop = async () => {
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-        // Stop audio tracks
-        stream.getTracks().forEach(track => track.stop());
+      recorder.onerror = () => {
+        stream.getTracks().forEach((track) => track.stop());
+        setIsListening(false);
+        setErrorMessage('Recording error occurred. Please check your microphone and try again.');
+      };
+
+      recorder.onstop = async () => {
+        const mime = recorder.mimeType || chosenMime || 'audio/webm';
+        const audioBlob = new Blob(audioChunksRef.current, { type: mime });
+        stream.getTracks().forEach((track) => track.stop());
+        mediaRecorderRef.current = null;
+
+        if (audioBlob.size < 500) {
+          setIsListening(false);
+          setErrorMessage('Recording was too short. Please tap the mic and speak clearly for at least 1 second.');
+          return;
+        }
 
         setIsProcessing(true);
         setErrorMessage('');
-        setTranscript('Transcribing Santhali voice with AI model...');
+        setTranscript(lang === 'hi' ? 'आपकी आवाज पहचानी जा रही है...' : 'Recognizing your speech...');
 
         try {
-          const result = await transcribeSanthaliAudio({
-            audioBlob,
-            model: santhaliModel,
-            hfApiKey: hfApiKey
-          });
+          let recognizedText = '';
 
-          if (result.success && result.text) {
-            setTranscript(result.text);
-            processQuery(result.text);
-          } else {
-            setErrorMessage('Could not transcribe Santhali speech. Please try speaking clearly or enter your query.');
+          // For Santhali: try dedicated HF Santhali STT when token is configured, otherwise Groq Whisper auto-detect
+          if (lang === 'sat' && hfApiKey) {
+            const hfResult = await transcribeSanthaliAudio({
+              audioBlob,
+              model: santhaliModel,
+              hfApiKey,
+            });
+            recognizedText = (hfResult?.text || '').trim();
+          }
+
+          if (!recognizedText) {
+            const sttResult = await transcribeAudioWithWhisper({
+              audioBlob,
+              language: lang === 'sat' ? 'auto' : lang,
+              apiKey: customKey,
+            });
+            recognizedText = (sttResult?.text || '').trim();
+          }
+
+          if (recognizedText) {
+            setTranscript(recognizedText);
+            // Display recognized text inside the input box so farmer can verify/edit before sending
+            setTextInput(recognizedText);
             setIsProcessing(false);
+            textInputRef.current?.focus();
+          } else {
+            setIsProcessing(false);
+            setTranscript('');
+            setErrorMessage('No speech recognized. Please speak closer to the mic and try again.');
           }
         } catch (err) {
-          console.error('[Santhali STT Error]:', err);
+          console.error('[STT Error]:', err);
           setIsProcessing(false);
-          if (err.message && err.message.includes('Hugging Face API Key')) {
-            setErrorMessage('Hugging Face API Key required for Santhali STT. Please open Settings (⚙) and add your HF_TOKEN.');
-            setShowSettings(true);
-          } else {
-            setErrorMessage(err.message || 'Santhali AI Transcription failed.');
-          }
+          setTranscript('');
+          setErrorMessage(err.message || 'Could not recognize your speech. Please try again or type below.');
         }
       };
 
-      mediaRecorderRef.current.start();
+      recorder.start();
       setIsListening(true);
       setErrorMessage('');
     } catch (err) {
-      console.warn('[Microphone Error]:', err);
-      setErrorMessage('Microphone access denied or unavailable. Please type your query below.');
-      textInputRef.current?.focus();
+      console.warn('[Microphone Permission/Error]:', err);
+      setIsListening(false);
+      if (silentOnFail) return;
+      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+        setErrorMessage('Microphone permission denied. Please allow microphone access in your browser/phone settings and tap again.');
+      } else if (err.name === 'NotFoundError') {
+        setErrorMessage('No microphone found on this device. Please type your question below.');
+      } else {
+        // Fallback to Web Speech API if MediaRecorder fails
+        startStandardMic(false);
+      }
     }
   };
+
+  // Dedicated Santhali alias pointing to real mic recorder
+  const startSanthaliMicRecording = (silentOnFail = false) => startRealMicRecording(silentOnFail);
 
   // Helper to safely create and start a fresh SpeechRecognition instance
   const startStandardMic = (silentOnFail = false) => {
@@ -303,10 +377,10 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
       setErrorMessage('');
 
       if (lang === 'sat') {
-        startSanthaliMicRecording();
+        startSanthaliMicRecording(true);
       } else {
         // Silent on fail so mobile browsers that block async auto-start never show an error banner
-        startStandardMic(true);
+        startRealMicRecording(true);
       }
     }, 150);
 
@@ -325,7 +399,7 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
     stopAudio();
 
     if (isListening) {
-      if (lang === 'sat' && mediaRecorderRef.current) {
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
         stopSanthaliMicRecording();
       } else if (recognitionRef.current) {
         try { recognitionRef.current.stop(); } catch {}
@@ -334,21 +408,19 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
         if (queryToProcess && !queryProcessedRef.current) {
           queryProcessedRef.current = true;
           latestTranscriptRef.current = '';
-          processQuery(queryToProcess);
+          setTextInput(queryToProcess);
         }
       }
     } else {
+      if (isProcessing) return; // Prevent duplicate sessions while transcribing/answering
       setTranscript('');
       setAiResponse('');
       latestTranscriptRef.current = '';
       queryProcessedRef.current = false;
       setErrorMessage('');
 
-      if (lang === 'sat') {
-        startSanthaliMicRecording();
-      } else {
-        startStandardMic(false);
-      }
+      // Use real MediaRecorder -> Groq Whisper STT for all languages (most reliable on Android/Desktop)
+      startRealMicRecording(false);
     }
   };
 

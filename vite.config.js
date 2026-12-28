@@ -76,7 +76,55 @@ function xaiVoiceProxyPlugin() {
           return;
         }
 
-        // Dev middleware for /api/crop-analyze (Gemini 3.5 Flash Vision & OCR Engine)
+        // Dev middleware for /api/stt (Groq Whisper real speech-to-text)
+        if (req.url === '/api/stt' && req.method === 'POST') {
+          let body = '';
+          req.on('data', chunk => { body += chunk; });
+          req.on('end', async () => {
+            try {
+              const data = JSON.parse(body || '{}');
+              const env = loadEnv('', process.cwd(), '');
+              const groqKey = (data.apiKey && data.apiKey.startsWith('gsk_'))
+                ? data.apiKey
+                : (env.GROQ_API_KEY_1 || env.GROQ_API_KEY || '');
+              res.setHeader('Content-Type', 'application/json');
+              if (!groqKey) {
+                res.statusCode = 401;
+                res.end(JSON.stringify({ success: false, error: 'GROQ_API_KEY missing in .env' }));
+                return;
+              }
+              const audioBuffer = Buffer.from(data.audioBase64 || '', 'base64');
+              const cleanMime = String(data.mimeType || 'audio/webm').toLowerCase().split(';')[0];
+              const ext = cleanMime.includes('mp4') ? 'mp4' : cleanMime.includes('ogg') ? 'ogg' : 'webm';
+              const form = new FormData();
+              form.append('file', new Blob([audioBuffer], { type: cleanMime }), `recording.${ext}`);
+              form.append('model', 'whisper-large-v3-turbo');
+              form.append('response_format', 'verbose_json');
+              if (data.language === 'hi' || data.language === 'en') {
+                form.append('language', data.language);
+              }
+              const sttRes = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${groqKey}` },
+                body: form
+              });
+              const result = await sttRes.json().catch(() => ({}));
+              if (sttRes.ok && typeof result.text === 'string' && result.text.trim()) {
+                res.end(JSON.stringify({ success: true, text: result.text.trim(), detectedLanguage: result.language || data.language }));
+              } else {
+                res.statusCode = sttRes.status || 500;
+                res.end(JSON.stringify({ success: false, error: result.error?.message || 'Speech recognition failed' }));
+              }
+            } catch (err) {
+              res.statusCode = 500;
+              res.setHeader('Content-Type', 'application/json');
+              res.end(JSON.stringify({ success: false, error: err.message }));
+            }
+          });
+          return;
+        }
+
+        // Dev middleware for /api/crop-analyze (Gemini 2.5 Flash Vision & OCR Engine)
         if (req.url === '/api/crop-analyze' && req.method === 'POST') {
           let body = '';
           req.on('data', chunk => { body += chunk; });
@@ -110,7 +158,7 @@ function xaiVoiceProxyPlugin() {
 
               const visionOcrPrompt = 'You are an advanced Agricultural Computer Vision & OCR Diagnostic AI for farmers in Jharkhand, India. Analyze this image with high precision. Check for plant diseases, fungal blight, leaf spots, insect pests, caterpillars, stem borers, or deficiencies. Also perform full OCR text extraction if the image contains printed/handwritten text on pesticide bottles, fertilizer packaging, seed packets, or soil test reports. Respond ONLY with valid JSON with keys: diseaseId (string), name (string), crop (string), category (string: "crop_disease" | "pest_damage" | "fertilizer_ocr" | "pesticide_ocr" | "soil_health_ocr" | "healthy_crop"), localNames (object with hi, sat, en strings), confidence (number 80-99), severity (string: "High Risk" | "Moderate Risk" | "Low Risk" | "Optimal"), severityLevel (number 1-3), detectedText (string of OCR extracted label text if present, or null), symptoms (object with hi, sat, en strings), actions (object with hi, sat, en arrays of 3 action strings with dosages/steps), weatherAlert (object with hi, sat, en strings).';
 
-              const candidateModels = ['gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'];
+              const candidateModels = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-3.8-flash', 'gemini-flash-latest'];
               let finalResult = null;
 
               for (const modelName of candidateModels) {

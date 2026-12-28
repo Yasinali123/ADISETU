@@ -5,16 +5,28 @@
       "destination": "/api/grok-chat"
     },
     {
+      "source": "/api/crop-analyze",
+      "destination": "/api/crop-analyze"
+    },
+    {
+      "source": "/api/stt",
+      "destination": "/api/stt"
+    },
+    {
+      "source": "/api/sarvam-tts",
+      "destination": "/api/sarvam-tts"
+    },
+    {
+      "source": "/api/sarvam-translate",
+      "destination": "/api/sarvam-translate"
+    },
+    {
       "source": "/api/mandi-prices",
       "destination": "/api/mandi-prices"
     },
     {
       "source": "/api/:path*",
       "destination": "https://adisetu.onrender.com/api/:path*"
-    },
-    {
-      "source": "/ws-xai",
-      "destination": "https://adisetu.onrender.com/ws-xai"
     },
     {
       "source": "/(.*)",
