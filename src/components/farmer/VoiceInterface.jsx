@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { askGrokAI, detectLanguageFromText } from '../../api/grokApi';
 import { transcribeAudioWithWhisper } from '../../api/sttApi';
+import { extractRecommendations } from '../../utils/extractRecommendations';
+import { RecommendedInputsBar } from './RecommendedInputsBar';
 import { SarvamStudio } from './SarvamStudio';
 import { 
   SANTHALI_STT_MODELS, 
@@ -967,6 +969,14 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
                     <p className={`text-sm leading-relaxed ${msg.role === 'user' ? 'font-bold italic' : 'font-medium'}`}>
                       {msg.content}
                     </p>
+
+                    {msg.role === 'assistant' && (
+                      <RecommendedInputsBar
+                        items={extractRecommendations(msg.content)}
+                        source="Voice Advisory"
+                        dark
+                      />
+                    )}
                   </div>
                 ))}
 

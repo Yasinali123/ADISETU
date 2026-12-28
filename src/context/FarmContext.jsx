@@ -5,6 +5,7 @@ import { detectGpsPosition, reverseGeocodeCoords } from '../api/locationApi';
 const PROFILE_STORAGE_KEY = 'adisetu_farm_profile_v1';
 const HISTORY_STORAGE_KEY = 'adisetu_farm_history_v1';
 const LOCATION_STORAGE_KEY = 'adisetu_location_v1';
+const SAVED_INPUTS_STORAGE_KEY = 'adisetu_saved_inputs_v1';
 const GPS_DENIED_SESSION_KEY = 'adisetu_gps_denied_session';
 const GPS_STALE_MS = 30 * 60 * 1000; // 30 minutes
 
@@ -79,6 +80,57 @@ export const FarmProvider = ({ children }) => {
     const saved = safeReadJson(HISTORY_STORAGE_KEY, null);
     return Array.isArray(saved) && saved.length > 0 ? saved : STARTER_HISTORY;
   });
+
+  // Saved recommended medicines & fertilizers list (persisted on device)
+  const [savedInputs, setSavedInputs] = useState(() => {
+    const saved = safeReadJson(SAVED_INPUTS_STORAGE_KEY, []);
+    return Array.isArray(saved) ? saved : [];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SAVED_INPUTS_STORAGE_KEY, JSON.stringify(savedInputs.slice(0, 100)));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [savedInputs]);
+
+  const saveRecommendedItems = useCallback((items = [], source = 'AI Advisory') => {
+    if (!Array.isArray(items) || items.length === 0) return 0;
+    const nowLabel = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    let addedCount = 0;
+    setSavedInputs((prev) => {
+      const existingKeys = new Set(prev.map((p) => p.key || p.name.toLowerCase()));
+      const fresh = [];
+      for (const item of items) {
+        const dedupeKey = item.key || item.name.toLowerCase();
+        if (existingKeys.has(dedupeKey)) continue;
+        existingKeys.add(dedupeKey);
+        addedCount += 1;
+        fresh.push({
+          id: `inp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          key: dedupeKey,
+          name: item.name,
+          category: item.category || 'medicine',
+          dosageHint: item.dosageHint || '',
+          note: item.note || '',
+          source,
+          dateLabel: nowLabel,
+          savedAt: Date.now(),
+        });
+      }
+      return fresh.length > 0 ? [...fresh, ...prev].slice(0, 100) : prev;
+    });
+    return addedCount;
+  }, []);
+
+  const removeSavedItem = useCallback((id) => {
+    setSavedInputs((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const clearSavedItems = useCallback(() => {
+    setSavedInputs([]);
+  }, []);
 
   // Real-time GPS Location state (never hardcoded to Chaibasa/Khunti/etc.)
   const [location, setLocation] = useState(() => {
@@ -391,6 +443,10 @@ export const FarmProvider = ({ children }) => {
         locationError,
         detectLocation,
         selectManualDistrict,
+        savedInputs,
+        saveRecommendedItems,
+        removeSavedItem,
+        clearSavedItems,
       }}
     >
       {children}

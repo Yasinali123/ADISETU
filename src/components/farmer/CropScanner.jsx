@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useFarm } from '../../context/FarmContext';
 import { analyzeCropImage, validateCropImageFile, fileToOptimizedDataUrl } from '../../api/cropApi';
+import { extractRecommendations } from '../../utils/extractRecommendations';
+import { RecommendedInputsBar } from './RecommendedInputsBar';
 import { 
   Camera, 
   Upload, 
@@ -458,6 +460,18 @@ export const CropScanner = ({ onVoiceClick }) => {
                     </div>
                   ))}
                 </div>
+
+                {/* Extract & offer Save/Download for any medicines or fertilizers in scan result */}
+                <RecommendedInputsBar
+                  items={extractRecommendations(
+                    [
+                      ...(analysisResult.actions?.[lang] || []),
+                      ...(analysisResult.actions?.en || []),
+                      analysisResult.detectedText || '',
+                    ].join(' ')
+                  )}
+                  source={`Crop Scan: ${analysisResult.crop || 'Crop'}`}
+                />
               </div>
 
               {/* Preventive Measures (when returned by vision model) */}
