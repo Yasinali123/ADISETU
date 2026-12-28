@@ -18,10 +18,11 @@ import {
   MapPin,
   CheckCircle2,
   Sprout,
+  Volume2,
 } from 'lucide-react';
 
 export const HomeDashboard = ({ onMicClick, onScanClick, onTabChange }) => {
-  const { lang, setLang, t } = useLanguage();
+  const { lang, setLang, t, playAudioResponse } = useLanguage();
   const { profile, updateProfile } = useFarm();
   const [liveWeather, setLiveWeather] = useState(null);
 
@@ -54,8 +55,8 @@ export const HomeDashboard = ({ onMicClick, onScanClick, onTabChange }) => {
   return (
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start animate-fadeIn">
       {/* LEFT MAIN COLUMN (8 cols on xl) */}
-      <div className="xl:col-span-8 space-y-5 min-w-0">
-        {/* 1. Hero Banner matching reference */}
+      <div className="xl:col-span-8 space-y-5 min-w-0 order-2 xl:order-1">
+        {/* 1. Hero Banner — Voice-First CTA */}
         <div className="relative rounded-3xl overflow-hidden bg-forest border border-paper-dark shadow-elevated-farm min-h-[240px] sm:min-h-[280px] flex items-center group">
           <img
             src="https://images.unsplash.com/photo-1595974482597-4b8da8879bc5?auto=format&fit=crop&w=1400&q=80"
@@ -66,15 +67,15 @@ export const HomeDashboard = ({ onMicClick, onScanClick, onTabChange }) => {
 
           <div className="relative z-10 p-6 sm:p-9 max-w-lg space-y-3.5">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-leaf-pale border border-forest/15 text-[11px] font-bold text-forest">
-              <MapPin className="w-3 h-3 text-harvest" />
-              <span>{profile.district}, Jharkhand • {t('currentCrop')}</span>
+              <Mic className="w-3 h-3 text-forest" />
+              <span>{t('heroBadge')}</span>
             </div>
 
             <h1 className="text-3xl sm:text-5xl font-extrabold text-forest tracking-tight leading-[1.05]">
               {t('brandName')}
             </h1>
             <p className="text-base sm:text-lg font-bold text-forest leading-snug">
-              Smart Farming, Better Tomorrow
+              {t('heroHeadline').replace('\n', ' ')}
             </p>
             <p className="text-xs sm:text-sm text-charcoal-muted leading-relaxed max-w-md">
               {t('heroSubtext')}
@@ -82,19 +83,19 @@ export const HomeDashboard = ({ onMicClick, onScanClick, onTabChange }) => {
             <div className="pt-1 flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
-                onClick={onScanClick}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-harvest-amber hover:bg-harvest text-forest-dark text-xs sm:text-sm font-extrabold transition-all hover:shadow-md active:scale-95"
+                onClick={onMicClick}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-harvest-amber hover:bg-harvest text-forest-dark text-xs sm:text-sm font-extrabold transition-all hover:shadow-md active:scale-95"
               >
-                <span>{lang === 'hi' ? 'सेवाएं देखें' : lang === 'sat' ? 'ᱥᱮᱵᱟ ᱧᱮᱞ ᱢᱮ' : 'Explore Services'}</span>
-                <ArrowRight className="w-4 h-4" />
+                <Mic className="w-4 h-4" />
+                <span>{t('btnSpeak')}</span>
               </button>
               <button
                 type="button"
-                onClick={onMicClick}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-forest hover:bg-forest-light text-paper text-xs sm:text-sm font-bold transition-all active:scale-95"
+                onClick={onScanClick}
+                className="inline-flex items-center gap-2 px-4 py-3 rounded-full bg-forest hover:bg-forest-light text-paper text-xs sm:text-sm font-bold transition-all active:scale-95"
               >
-                <Mic className="w-4 h-4 text-harvest-amber" />
-                <span>{t('btnSpeak')}</span>
+                <ScanLine className="w-4 h-4 text-harvest-amber" />
+                <span>{t('navScan')}</span>
               </button>
             </div>
           </div>
@@ -148,14 +149,25 @@ export const HomeDashboard = ({ onMicClick, onScanClick, onTabChange }) => {
                 <Sprout className="w-4 h-4 text-leaf" />
                 <span>{lang === 'hi' ? 'आज की सलाह' : lang === 'sat' ? 'ᱛᱮᱦᱮᱧᱟᱜ ᱥᱚᱞᱦᱮ' : "Today's Advice"}</span>
               </h3>
-              <button
-                type="button"
-                onClick={() => onTabChange('knowledge')}
-                className="text-xs font-bold text-forest/70 hover:text-forest inline-flex items-center gap-1"
-              >
-                <span>{lang === 'hi' ? 'और पढ़ें' : 'More'}</span>
-                <ArrowRight className="w-3 h-3" />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => playAudioResponse(`${t('healthActionVal')}. ${t('weatherActionDesc')}`, lang)}
+                  aria-label="Listen to today's advice"
+                  title="Listen"
+                  className="p-1.5 rounded-lg bg-leaf-pale hover:bg-harvest-pale text-forest transition-colors"
+                >
+                  <Volume2 className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onTabChange('knowledge')}
+                  className="text-xs font-bold text-forest/70 hover:text-forest inline-flex items-center gap-1"
+                >
+                  <span>{lang === 'hi' ? 'और पढ़ें' : 'More'}</span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+              </div>
             </div>
 
             <div className="flex items-start gap-3.5">
@@ -226,10 +238,10 @@ export const HomeDashboard = ({ onMicClick, onScanClick, onTabChange }) => {
         </div>
       </div>
 
-      {/* RIGHT COLUMN (4 cols on xl) */}
-      <div className="xl:col-span-4 space-y-5 min-w-0">
-        {/* 1. Weather Summary Card */}
-        <div className="bg-paper-card rounded-2xl p-5 border border-paper-dark shadow-soft-natural space-y-4">
+      {/* RIGHT COLUMN (4 cols on xl) — Voice Assistant card floats FIRST on mobile! */}
+      <div className="xl:col-span-4 flex flex-col gap-5 min-w-0 order-1 xl:order-2">
+        {/* 1. Weather Summary Card (2nd on mobile so Voice stays #1) */}
+        <div className="order-2 xl:order-1 bg-paper-card rounded-2xl p-5 border border-paper-dark shadow-soft-natural space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div className="w-12 h-12 rounded-2xl bg-harvest-pale text-harvest-amber flex items-center justify-center shrink-0">
               <Sun className="w-7 h-7" />
@@ -240,6 +252,22 @@ export const HomeDashboard = ({ onMicClick, onScanClick, onTabChange }) => {
                 {liveWeather?.condition || 'Partly Cloudy'}
               </p>
             </div>
+            <button
+              type="button"
+              onClick={() =>
+                playAudioResponse(
+                  lang === 'hi'
+                    ? `${profile.district} में तापमान ${temp} डिग्री, बारिश की संभावना ${rain} प्रतिशत और नमी ${humidity} प्रतिशत है।`
+                    : `${profile.district}: ${temp} degrees, ${rain} percent chance of rain, ${humidity} percent humidity.`,
+                  lang === 'hi' ? 'hi' : 'en'
+                )
+              }
+              aria-label="Listen to weather summary"
+              title="Listen"
+              className="p-2 rounded-xl bg-leaf-pale hover:bg-harvest-pale text-forest shrink-0 transition-colors"
+            >
+              <Volume2 className="w-4 h-4" />
+            </button>
           </div>
 
           <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-forest bg-paper rounded-xl px-3 py-1.5 border border-paper-dark/60">
@@ -287,19 +315,22 @@ export const HomeDashboard = ({ onMicClick, onScanClick, onTabChange }) => {
           </button>
         </div>
 
-        {/* 2. Dark Forest Green Assistant Card with Mic */}
-        <div className="bg-forest rounded-2xl p-5 text-paper shadow-elevated-farm space-y-4 border border-forest-light">
+        {/* 2. Dark Forest Green Voice-First Assistant Card (FIRST on mobile!) */}
+        <div className="order-1 xl:order-2 bg-forest rounded-2xl p-5 sm:p-6 text-paper shadow-elevated-farm space-y-4 border border-forest-light text-center">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-extrabold text-paper truncate">
-              {t('brandName')} {lang === 'hi' ? 'सहायक' : lang === 'sat' ? 'ᱥᱟᱛᱷᱤ' : 'Assistant'}
+              {t('brandName')} {lang === 'hi' ? 'आवाज सहायक' : lang === 'sat' ? 'ᱟᱲᱟᱝ ᱥᱟᱛᱷᱤ' : 'Voice Assistant'}
             </h3>
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-harvest-amber">
               <span className="w-2 h-2 rounded-full bg-harvest-amber animate-pulse" />
-              Online
+              {lang === 'hi' ? 'तैयार' : lang === 'sat' ? 'ᱛᱮᱭᱟᱨ' : 'Ready'}
             </span>
           </div>
 
-          <p className="text-xs text-paper/80 leading-relaxed">
+          <p className="text-sm font-semibold text-paper leading-snug">
+            {t('askFarmHeading')}
+          </p>
+          <p className="text-xs text-paper/75 -mt-2 leading-relaxed">
             {t('askFarmSubtext')}
           </p>
 
@@ -314,15 +345,32 @@ export const HomeDashboard = ({ onMicClick, onScanClick, onTabChange }) => {
             <span className="w-1 rounded-full bg-harvest-amber/60 animate-wave-1" />
           </div>
 
-          <div className="flex justify-center py-1">
+          <div className="flex flex-col items-center gap-2 py-1">
             <button
               type="button"
               onClick={onMicClick}
               aria-label={t('btnSpeak')}
-              className="relative w-16 h-16 rounded-full bg-harvest-amber hover:bg-harvest text-forest-dark flex items-center justify-center shadow-glow-harvest ring-4 ring-harvest-amber/20 transition-transform hover:scale-105 active:scale-95"
+              className="relative w-20 h-20 rounded-full bg-harvest-amber hover:bg-harvest text-forest-dark flex items-center justify-center shadow-glow-harvest ring-4 ring-harvest-amber/25 transition-transform hover:scale-105 active:scale-95"
             >
-              <Mic className="w-7 h-7" />
+              <Mic className="w-9 h-9" />
             </button>
+            <span className="text-xs font-extrabold text-harvest-amber tracking-wide">
+              {t('btnSpeak')}
+            </span>
+          </div>
+
+          {/* Quick spoken question suggestions */}
+          <div className="flex flex-wrap justify-center gap-1.5 pt-1">
+            {t('quickQuestions').slice(0, 2).map((q, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={onMicClick}
+                className="px-2.5 py-1 rounded-full bg-forest-light hover:bg-forest-subtle border border-paper/10 text-[11px] font-medium text-paper/90 truncate max-w-full transition-colors"
+              >
+                {q}
+              </button>
+            ))}
           </div>
 
           <div className="grid grid-cols-2 gap-1.5 bg-forest-light p-1 rounded-full">
@@ -348,7 +396,7 @@ export const HomeDashboard = ({ onMicClick, onScanClick, onTabChange }) => {
         </div>
 
         {/* 3. Small Farming Info Banner */}
-        <div className="bg-leaf-pale rounded-2xl p-5 border border-paper-dark flex items-center justify-between gap-3">
+        <div className="order-3 bg-leaf-pale rounded-2xl p-5 border border-paper-dark flex items-center justify-between gap-3">
           <div className="space-y-2">
             <h3 className="text-sm sm:text-base font-extrabold text-forest leading-tight">
               {lang === 'hi'

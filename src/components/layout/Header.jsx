@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useFarm } from '../../context/FarmContext';
-import { Search, Globe, Bell, Menu, Sprout, ChevronDown } from 'lucide-react';
+import { Search, Globe, Bell, Menu, Sprout, ChevronDown, Mic } from 'lucide-react';
 
 export const Header = ({ setActiveTab, setIsAdminMode, onOpenAuth, onOpenMobileMenu }) => {
   const { lang, setLang, t } = useLanguage();
@@ -72,13 +72,25 @@ export const Header = ({ setActiveTab, setIsAdminMode, onOpenAuth, onOpenMobileM
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={
                 lang === 'hi'
-                  ? 'कुछ भी खोजें... (जैसे धान की सलाह)'
+                  ? 'बोलें या खोजें... (जैसे धान की सलाह)'
                   : lang === 'sat'
-                  ? 'ᱥᱮᱸᱫᱽᱨᱟ ᱢᱮ...'
-                  : 'Search anything... (e.g. paddy advice)'
+                  ? 'ᱨᱚᱲ ᱢᱮ ᱥᱮ ᱥᱮᱸᱫᱽᱨᱟ ᱢᱮ...'
+                  : 'Speak or search... (e.g. paddy advice)'
               }
-              className="w-full pl-10 pr-4 py-2 rounded-full bg-paper-card border border-paper-dark text-sm text-forest placeholder-charcoal-muted/70 focus:outline-none focus:border-forest transition-colors"
+              className="w-full pl-10 pr-11 py-2 rounded-full bg-paper-card border border-paper-dark text-sm text-forest placeholder-charcoal-muted/70 focus:outline-none focus:border-forest transition-colors"
             />
+            <button
+              type="button"
+              onClick={() => {
+                setIsAdminMode(false);
+                setActiveTab('voice');
+              }}
+              aria-label={t('btnSpeak')}
+              title={t('btnSpeak')}
+              className="absolute right-1.5 w-7 h-7 rounded-full bg-harvest-amber hover:bg-harvest text-forest-dark flex items-center justify-center transition-colors"
+            >
+              <Mic className="w-3.5 h-3.5" />
+            </button>
           </form>
         </div>
 

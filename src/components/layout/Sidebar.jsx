@@ -13,6 +13,7 @@ import {
   Settings,
   Headphones,
   IndianRupee,
+  Mic,
   X,
 } from 'lucide-react';
 
@@ -88,6 +89,22 @@ export const Sidebar = ({
 
       {/* Nav Links */}
       <nav className="relative z-10 flex-1 px-3 py-4 space-y-1 overflow-y-auto no-scrollbar">
+        {/* Primary Voice-First Action */}
+        <button
+          type="button"
+          onClick={() => handleSelect('voice')}
+          className={`w-full mb-3 flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-extrabold transition-all shadow-sm active:scale-[0.98] ${
+            !isAdminMode && activeTab === 'voice'
+              ? 'bg-harvest-amber text-forest-dark ring-2 ring-harvest-amber/40'
+              : 'bg-harvest-amber hover:bg-harvest text-forest-dark'
+          }`}
+        >
+          <span className="w-7 h-7 rounded-lg bg-forest text-harvest-amber flex items-center justify-center shrink-0">
+            <Mic className="w-4 h-4" />
+          </span>
+          <span className="truncate">{t('btnSpeak')}</span>
+        </button>
+
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = !isAdminMode && activeTab === item.id;

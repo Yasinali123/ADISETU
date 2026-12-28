@@ -38,18 +38,21 @@ export const BottomNav = ({ activeTab, setActiveTab }) => {
         <NavBtn id="scan" icon={Camera} label={t('navScan')} />
 
         {/* Elevated Center Voice Button */}
-        <div className="relative -top-4 flex flex-col items-center">
+        <div className="relative -top-4 flex flex-col items-center gap-0.5">
           <button
             onClick={() => setActiveTab('voice')}
             aria-label={t('btnSpeak')}
             className={`w-14 h-14 rounded-full flex items-center justify-center border-4 border-paper transition-all active:scale-95 ${
               activeTab === 'voice'
-                ? 'bg-harvest text-forest-dark shadow-glow-harvest scale-105'
+                ? 'bg-harvest-amber text-forest-dark shadow-glow-harvest ring-4 ring-harvest-amber/25 scale-105'
                 : 'bg-forest text-harvest-amber shadow-glow-mic hover:scale-105'
             }`}
           >
             <Mic className="w-6 h-6" />
           </button>
+          <span className={`text-[10px] leading-none font-extrabold truncate max-w-[68px] ${activeTab === 'voice' ? 'text-forest' : 'text-forest/80'}`}>
+            {t('btnSpeak')}
+          </span>
         </div>
 
         <NavBtn id="recommend" icon={Compass} label={t('navRecommend')} />
