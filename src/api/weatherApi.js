@@ -81,6 +81,104 @@ function buildFallbackWeather(district) {
   };
 }
 
+export async function fetchLiveWeatherByCoords({ lat, lon, label = '' }) {
+  const safeLat = Number(lat);
+  const safeLon = Number(lon);
+  if (!Number.isFinite(safeLat) || !Number.isFinite(safeLon)) {
+    throw new Error('Invalid coordinates for weather lookup.');
+  }
+
+  const displayLabel = label || `${safeLat.toFixed(2)}, ${safeLon.toFixed(2)}`;
+  const cacheKey = `adisetu_weather_gps_${safeLat.toFixed(2)}_${safeLon.toFixed(2)}`;
+
+  try {
+    const url =
+      `https://api.open-meteo.com/v1/forecast?latitude=${safeLat}&longitude=${safeLon}` +
+      `&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code` +
+      `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max` +
+      `&timezone=auto&forecast_days=4`;
+
+    const res = await fetch(url, { signal: AbortSignal.timeout(12000) });
+    if (!res.ok) throw new Error(`Weather API HTTP ${res.status}`);
+    const data = await res.json();
+
+    const cur = data.current || {};
+    const daily = data.daily || {};
+    const curDesc = describeWeatherCode(cur.weather_code ?? 1);
+
+    const days = (daily.time || []).slice(0, 4).map((isoDate, idx) => {
+      const d = new Date(isoDate + 'T00:00:00');
+      const dayLabel =
+        idx === 0
+          ? 'Today'
+          : idx === 1
+          ? 'Tomorrow'
+          : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+      const rainProb = Math.round(daily.precipitation_probability_max?.[idx] ?? 0);
+      const precipMm = Number((daily.precipitation_sum?.[idx] ?? 0).toFixed(1));
+      const desc = describeWeatherCode(daily.weather_code?.[idx] ?? 1);
+      const maxT = Math.round(daily.temperature_2m_max?.[idx] ?? 28);
+      const minT = Math.round(daily.temperature_2m_min?.[idx] ?? 20);
+      const estHum = Math.max(cur.relative_humidity_2m ?? 70, rainProb >= 60 ? 84 : 62);
+
+      return {
+        day: dayLabel,
+        temp: maxT,
+        minTemp: minT,
+        rainProb,
+        precipMm,
+        kind: desc.kind,
+        condition: `${desc.label}${precipMm > 0 ? ` (${precipMm}mm)` : ''}`,
+        action: getFarmingAdvice(rainProb, precipMm, estHum),
+      };
+    });
+
+    const todayRain = days[0]?.rainProb ?? 0;
+    const todayPrecip = days[0]?.precipMm ?? 0;
+    const hum = Math.round(cur.relative_humidity_2m ?? 70);
+
+    const result = {
+      district: displayLabel,
+      location: displayLabel,
+      lat: safeLat,
+      lon: safeLon,
+      isLive: true,
+      updatedAt: new Date().toISOString(),
+      currentTemp: Math.round(cur.temperature_2m ?? 28),
+      humidity: hum,
+      windSpeed: Math.round(cur.wind_speed_10m ?? 10),
+      condition: curDesc.label,
+      rainNext24h: todayRain,
+      precipNext24h: todayPrecip,
+      actionTitle: 'Agricultural Action',
+      actionAdvice: getFarmingAdvice(todayRain, todayPrecip, hum),
+      riskTitle: 'Crop Risk Forecast',
+      riskAdvice:
+        hum >= 78 || todayRain >= 60
+          ? 'Elevated fungal risk (Sheath Blight & Leaf Spot) due to high humidity and rain likelihood.'
+          : 'Low fungal risk today. Good air circulation; keep monitoring soil moisture.',
+      days,
+    };
+
+    try {
+      localStorage.setItem(cacheKey, JSON.stringify(result));
+    } catch {
+      // Ignore cache error
+    }
+
+    return result;
+  } catch (err) {
+    console.warn('[Weather API] GPS lookup failed, checking cache:', err.message);
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) return { ...JSON.parse(cached), isLive: false };
+    } catch {
+      // Ignore cache error
+    }
+    throw new Error('Could not fetch live weather for your location. Please check your internet and retry.');
+  }
+}
+
 export async function fetchLiveWeather(district = 'Khunti') {
   const safeDistrict = JHARKHAND_DISTRICTS[district] ? district : 'Khunti';
   const coords = JHARKHAND_DISTRICTS[safeDistrict];

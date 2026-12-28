@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useFarm } from '../../context/FarmContext';
-import { fetchLiveWeather, DISTRICT_LIST } from '../../api/weatherApi';
+import { fetchLiveWeather, fetchLiveWeatherByCoords, DISTRICT_LIST } from '../../api/weatherApi';
 import {
   ArrowRight,
   ScanLine,
@@ -16,6 +16,8 @@ import {
   AlertTriangle,
   Mic,
   MapPin,
+  LocateFixed,
+  Loader2,
   CheckCircle2,
   Sprout,
   Volume2,
@@ -23,18 +25,44 @@ import {
 
 export const HomeDashboard = ({ onMicClick, onScanClick, onTabChange }) => {
   const { lang, setLang, t, playAudioResponse } = useLanguage();
-  const { profile, updateProfile } = useFarm();
+  const {
+    profile,
+    location,
+    locationStatus,
+    locationError,
+    detectLocation,
+    selectManualDistrict,
+  } = useFarm();
   const [liveWeather, setLiveWeather] = useState(null);
+
+  const locationLabel =
+    location?.displayName ||
+    (locationStatus === 'detecting' ? 'Detecting location...' : 'Select location');
 
   useEffect(() => {
     let active = true;
-    fetchLiveWeather(profile.district).then((data) => {
-      if (active) setLiveWeather(data);
-    });
+    const load = async () => {
+      try {
+        if (location?.mode === 'auto' && location.lat != null && location.lon != null) {
+          const data = await fetchLiveWeatherByCoords({
+            lat: location.lat,
+            lon: location.lon,
+            label: location.displayName,
+          });
+          if (active) setLiveWeather(data);
+        } else {
+          const data = await fetchLiveWeather(location?.district || profile.district);
+          if (active) setLiveWeather(data);
+        }
+      } catch (err) {
+        console.warn('[HomeDashboard Weather]:', err.message);
+      }
+    };
+    load();
     return () => {
       active = false;
     };
-  }, [profile.district]);
+  }, [location?.mode, location?.lat, location?.lon, location?.displayName, location?.district, profile.district]);
 
   const services = [
     { id: 'scan', label: t('navScan'), icon: ScanLine, bg: 'bg-leaf-pale', iconColor: 'text-forest', onClick: onScanClick },
@@ -270,18 +298,65 @@ export const HomeDashboard = ({ onMicClick, onScanClick, onTabChange }) => {
             </button>
           </div>
 
-          <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-forest bg-paper rounded-xl px-3 py-1.5 border border-paper-dark/60">
-            <MapPin className="w-3.5 h-3.5 text-harvest shrink-0" />
-            <select
-              value={profile.district}
-              onChange={(e) => updateProfile({ district: e.target.value })}
-              aria-label={t('labelDistrict')}
-              className="bg-transparent focus:outline-none cursor-pointer font-bold text-forest"
-            >
-              {DISTRICT_LIST.map((d) => (
-                <option key={d} value={d}>{d}, Jharkhand</option>
-              ))}
-            </select>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2 bg-paper rounded-xl px-3 py-2 border border-paper-dark/60">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-forest min-w-0 flex-1">
+                {locationStatus === 'detecting' ? (
+                  <Loader2 className="w-3.5 h-3.5 text-harvest animate-spin shrink-0" />
+                ) : (
+                  <MapPin className="w-3.5 h-3.5 text-harvest shrink-0" />
+                )}
+                <span className="truncate" title={locationLabel}>
+                  {locationLabel}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => detectLocation(true)}
+                disabled={locationStatus === 'detecting'}
+                title="Detect My Location"
+                aria-label="Detect My Location"
+                className="p-1.5 rounded-lg bg-leaf-pale hover:bg-harvest-pale text-forest shrink-0 transition-colors disabled:opacity-60"
+              >
+                <LocateFixed className={`w-3.5 h-3.5 ${locationStatus === 'detecting' ? 'animate-pulse' : ''}`} />
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 px-1">
+              <select
+                value={location?.mode === 'manual' ? location.district : ''}
+                onChange={(e) => {
+                  if (e.target.value) selectManualDistrict(e.target.value);
+                }}
+                aria-label={t('labelDistrict')}
+                className="bg-transparent text-[11px] font-semibold text-charcoal-muted focus:outline-none cursor-pointer truncate max-w-[70%]"
+              >
+                <option value="">
+                  {location?.mode === 'auto' ? 'Switch district manually...' : 'Change district...'}
+                </option>
+                {DISTRICT_LIST.map((d) => (
+                  <option key={d} value={d}>{d}, Jharkhand</option>
+                ))}
+              </select>
+              {location?.mode === 'auto' && (
+                <span className="text-[10px] font-bold text-leaf uppercase tracking-wide shrink-0">
+                  GPS
+                </span>
+              )}
+            </div>
+
+            {locationStatus === 'error' && locationError && (
+              <div className="flex items-start justify-between gap-2 px-2.5 py-2 rounded-lg bg-harvest-pale/70 border border-harvest/30 text-[11px] text-forest">
+                <span className="leading-snug">{locationError}</span>
+                <button
+                  type="button"
+                  onClick={() => detectLocation(true)}
+                  className="font-extrabold text-forest underline shrink-0"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-3 divide-x divide-paper-dark/70 text-center">

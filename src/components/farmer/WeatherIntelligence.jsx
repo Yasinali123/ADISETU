@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useFarm } from '../../context/FarmContext';
-import { fetchLiveWeather, DISTRICT_LIST } from '../../api/weatherApi';
+import { fetchLiveWeather, fetchLiveWeatherByCoords, DISTRICT_LIST } from '../../api/weatherApi';
 import {
   CloudRain,
   Sun,
@@ -9,6 +9,8 @@ import {
   Cloud,
   AlertTriangle,
   MapPin,
+  LocateFixed,
+  Loader2,
   RefreshCw,
   Droplets,
   Wind,
@@ -26,20 +28,43 @@ const ICON_BY_KIND = {
 
 export const WeatherIntelligence = () => {
   const { t } = useLanguage();
-  const { profile, updateProfile } = useFarm();
+  const {
+    profile,
+    location,
+    locationStatus,
+    locationError,
+    detectLocation,
+    selectManualDistrict,
+  } = useFarm();
   const [weather, setWeather] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [weatherError, setWeatherError] = useState('');
 
-  const loadWeather = async (district) => {
+  const loadWeather = useCallback(async () => {
     setLoading(true);
-    const data = await fetchLiveWeather(district);
-    setWeather(data);
-    setLoading(false);
-  };
+    setWeatherError('');
+    try {
+      if (location?.mode === 'auto' && location.lat != null && location.lon != null) {
+        const data = await fetchLiveWeatherByCoords({
+          lat: location.lat,
+          lon: location.lon,
+          label: location.displayName,
+        });
+        setWeather(data);
+      } else {
+        const data = await fetchLiveWeather(location?.district || profile.district);
+        setWeather(data);
+      }
+    } catch (err) {
+      setWeatherError(err.message || 'Could not load live weather right now.');
+    } finally {
+      setLoading(false);
+    }
+  }, [location?.mode, location?.lat, location?.lon, location?.displayName, location?.district, profile.district]);
 
   useEffect(() => {
-    loadWeather(profile.district);
-  }, [profile.district]);
+    loadWeather();
+  }, [loadWeather]);
 
   const handleShareWhatsApp = () => {
     if (!weather) return;
@@ -76,43 +101,109 @@ export const WeatherIntelligence = () => {
         </p>
       </div>
 
-      {/* District Picker + Refresh + WhatsApp Share */}
-      <div className="bg-paper-card rounded-2xl p-4 border border-paper-dark shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 flex-1">
-          <MapPin className="w-5 h-5 text-harvest shrink-0" />
-          <label htmlFor="weather-district" className="text-xs font-bold text-forest uppercase shrink-0">
-            District:
+      {/* GPS Detected Location Bar + Manual District Selector + Actions */}
+      <div className="bg-paper-card rounded-2xl p-4 border border-paper-dark shadow-xs space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 flex-1 min-w-0">
+            {locationStatus === 'detecting' ? (
+              <Loader2 className="w-5 h-5 text-harvest animate-spin shrink-0" />
+            ) : (
+              <MapPin className="w-5 h-5 text-harvest shrink-0" />
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-extrabold text-forest truncate">
+                {location?.displayName || (locationStatus === 'detecting' ? 'Detecting your GPS location...' : `${profile.district}, Jharkhand`)}
+              </p>
+              {location?.mode === 'auto' && (
+                <p className="text-[11px] font-semibold text-charcoal-muted truncate">
+                  {[
+                    location.village && `Village: ${location.village}`,
+                    location.district && `District: ${location.district}`,
+                    location.state && `State: ${location.state}`,
+                    location.country && `Country: ${location.country}`,
+                  ].filter(Boolean).join(' • ')}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => detectLocation(true)}
+              disabled={locationStatus === 'detecting'}
+              className="px-3.5 py-2 rounded-xl bg-harvest-amber hover:bg-harvest text-forest-dark text-xs font-extrabold flex items-center gap-1.5 transition-colors disabled:opacity-60"
+            >
+              <LocateFixed className={`w-3.5 h-3.5 ${locationStatus === 'detecting' ? 'animate-pulse' : ''}`} />
+              <span>Detect My Location</span>
+            </button>
+
+            <button
+              onClick={loadWeather}
+              disabled={loading}
+              className="px-3.5 py-2 rounded-xl bg-paper border border-paper-dark hover:border-forest text-xs font-bold text-forest flex items-center gap-1.5 transition-colors disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
+            <button
+              onClick={handleShareWhatsApp}
+              disabled={!weather}
+              className="px-3.5 py-2 rounded-xl bg-leaf hover:bg-forest text-paper text-xs font-bold flex items-center gap-1.5 transition-colors disabled:opacity-60"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span>WhatsApp</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Manual override selector */}
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-paper-dark/60">
+          <label htmlFor="weather-district" className="text-[11px] font-bold text-charcoal-muted uppercase shrink-0">
+            Manual District:
           </label>
           <select
             id="weather-district"
-            value={profile.district}
-            onChange={(e) => updateProfile({ district: e.target.value })}
-            className="flex-1 sm:max-w-xs px-3 py-2 rounded-xl bg-paper border border-paper-dark text-sm font-bold text-forest focus:outline-none focus:border-forest"
+            value={location?.mode === 'manual' ? location.district : ''}
+            onChange={(e) => {
+              if (e.target.value) selectManualDistrict(e.target.value);
+            }}
+            className="flex-1 sm:max-w-xs px-3 py-1.5 rounded-lg bg-paper border border-paper-dark text-xs font-bold text-forest focus:outline-none focus:border-forest"
           >
+            <option value="">
+              {location?.mode === 'auto' ? 'Using Automatic GPS (pick to override)' : 'Select District'}
+            </option>
             {DISTRICT_LIST.map((d) => (
               <option key={d} value={d}>{d}</option>
             ))}
           </select>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => loadWeather(profile.district)}
-            disabled={loading}
-            className="px-3.5 py-2 rounded-xl bg-paper border border-paper-dark hover:border-forest text-xs font-bold text-forest flex items-center gap-1.5 transition-colors disabled:opacity-60"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
-          <button
-            onClick={handleShareWhatsApp}
-            disabled={!weather}
-            className="px-3.5 py-2 rounded-xl bg-leaf hover:bg-forest text-paper text-xs font-bold flex items-center gap-1.5 transition-colors disabled:opacity-60"
-          >
-            <Share2 className="w-3.5 h-3.5" />
-            <span>WhatsApp</span>
-          </button>
-        </div>
+        {locationStatus === 'error' && locationError && (
+          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-harvest-pale/70 border border-harvest/40 text-xs font-semibold text-forest">
+            <span>{locationError}</span>
+            <button
+              type="button"
+              onClick={() => detectLocation(true)}
+              className="font-extrabold underline shrink-0"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {weatherError && (
+          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-harvest-pale/70 border border-harvest/40 text-xs font-semibold text-forest">
+            <span>{weatherError}</span>
+            <button
+              type="button"
+              onClick={loadWeather}
+              className="font-extrabold underline shrink-0"
+            >
+              Retry
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Main Agriculture Weather Card */}

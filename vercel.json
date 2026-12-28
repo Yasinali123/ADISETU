@@ -25,6 +25,10 @@
       "destination": "/api/sarvam-translate"
     },
     {
+      "source": "/api/reverse-geocode",
+      "destination": "/api/reverse-geocode"
+    },
+    {
       "source": "/api/mandi-prices",
       "destination": "/api/mandi-prices"
     },

@@ -1,8 +1,12 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { detectGpsPosition, reverseGeocodeCoords } from '../api/locationApi';
 
 const PROFILE_STORAGE_KEY = 'adisetu_farm_profile_v1';
 const HISTORY_STORAGE_KEY = 'adisetu_farm_history_v1';
+const LOCATION_STORAGE_KEY = 'adisetu_location_v1';
+const GPS_DENIED_SESSION_KEY = 'adisetu_gps_denied_session';
+const GPS_STALE_MS = 30 * 60 * 1000; // 30 minutes
 
 const DEFAULT_PROFILE = {
   district: 'Khunti',
@@ -75,6 +79,124 @@ export const FarmProvider = ({ children }) => {
     const saved = safeReadJson(HISTORY_STORAGE_KEY, null);
     return Array.isArray(saved) && saved.length > 0 ? saved : STARTER_HISTORY;
   });
+
+  // Real-time GPS Location state (never hardcoded to Chaibasa/Khunti/etc.)
+  const [location, setLocation] = useState(() => {
+    const saved = safeReadJson(LOCATION_STORAGE_KEY, null);
+    return saved && typeof saved === 'object' ? saved : null;
+  });
+  const [locationStatus, setLocationStatus] = useState(() => {
+    const saved = safeReadJson(LOCATION_STORAGE_KEY, null);
+    return saved && saved.displayName ? 'ready' : 'idle';
+  });
+  const [locationError, setLocationError] = useState('');
+  const detectingRef = useRef(false);
+
+  // Persist location locally
+  useEffect(() => {
+    try {
+      if (location) localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(location));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [location]);
+
+  // Automatic or manual GPS detection
+  const detectLocation = useCallback(async (isUserTriggered = false) => {
+    if (detectingRef.current) return;
+    detectingRef.current = true;
+    setLocationStatus('detecting');
+    setLocationError('');
+
+    try {
+      const coords = await detectGpsPosition({
+        maximumAge: isUserTriggered ? 0 : 5 * 60 * 1000,
+      });
+
+      const resolved = await reverseGeocodeCoords(coords.lat, coords.lon);
+      const nextLoc = {
+        mode: 'auto',
+        lat: coords.lat,
+        lon: coords.lon,
+        accuracy: coords.accuracy,
+        village: resolved.village || '',
+        city: resolved.city || '',
+        district: resolved.district || resolved.city || '',
+        state: resolved.state || '',
+        country: resolved.country || '',
+        displayName: resolved.displayName,
+        updatedAt: Date.now(),
+      };
+
+      setLocation(nextLoc);
+      setLocationStatus('ready');
+      setLocationError('');
+      try {
+        sessionStorage.removeItem(GPS_DENIED_SESSION_KEY);
+      } catch {
+        // Ignore
+      }
+
+      if (nextLoc.district) {
+        setProfile((prev) => ({ ...prev, district: nextLoc.district }));
+      }
+      return nextLoc;
+    } catch (err) {
+      setLocationStatus('error');
+      setLocationError(err.message || 'Unable to detect your location.');
+      if (err.code === 'PERMISSION_DENIED') {
+        try {
+          sessionStorage.setItem(GPS_DENIED_SESSION_KEY, '1');
+        } catch {
+          // Ignore
+        }
+      }
+      return null;
+    } finally {
+      detectingRef.current = false;
+    }
+  }, []);
+
+  // Switch to manually chosen district (respected across reloads)
+  const selectManualDistrict = useCallback((district) => {
+    if (!district) return;
+    setLocation({
+      mode: 'manual',
+      lat: null,
+      lon: null,
+      accuracy: null,
+      village: '',
+      city: '',
+      district,
+      state: 'Jharkhand',
+      country: 'India',
+      displayName: `${district}, Jharkhand`,
+      updatedAt: Date.now(),
+    });
+    setLocationStatus('ready');
+    setLocationError('');
+    setProfile((prev) => ({ ...prev, district }));
+  }, []);
+
+  // Auto-detect once on initial app open when not in manual mode and fix is missing/stale
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let deniedThisSession = false;
+    try {
+      deniedThisSession = sessionStorage.getItem(GPS_DENIED_SESSION_KEY) === '1';
+    } catch {
+      // Ignore
+    }
+    if (deniedThisSession) return;
+
+    const saved = safeReadJson(LOCATION_STORAGE_KEY, null);
+    if (saved?.mode === 'manual') return;
+    if (saved?.mode === 'auto' && saved?.lat && saved?.updatedAt && Date.now() - saved.updatedAt < GPS_STALE_MS) {
+      return;
+    }
+
+    detectLocation(false);
+  }, [detectLocation]);
 
   // Always persist offline-first to localStorage
   useEffect(() => {
@@ -264,6 +386,11 @@ export const FarmProvider = ({ children }) => {
         user,
         syncStatus,
         isSupabaseConfigured,
+        location,
+        locationStatus,
+        locationError,
+        detectLocation,
+        selectManualDistrict,
       }}
     >
       {children}
