@@ -2,27 +2,27 @@
 @import "tailwindcss";
 
 @theme {
-  --color-forest: #162E22;
-  --color-forest-dark: #0E1F16;
-  --color-forest-light: #254B38;
-  --color-forest-subtle: #2E5A44;
+  --color-forest: #143625;
+  --color-forest-dark: #0D2619;
+  --color-forest-light: #1F4E37;
+  --color-forest-subtle: #2B6246;
 
-  --color-leaf: #4A7C59;
-  --color-leaf-soft: #88AB8E;
-  --color-leaf-pale: #E2EBE4;
-  --color-leaf-highlight: #34D399;
+  --color-leaf: #2F6F46;
+  --color-leaf-soft: #6C9878;
+  --color-leaf-pale: #E5F0E3;
+  --color-leaf-highlight: #3D8356;
 
-  --color-harvest: #D97706;
-  --color-harvest-amber: #F59E0B;
-  --color-harvest-pale: #FEF3C7;
+  --color-harvest: #E6A817;
+  --color-harvest-amber: #F5C33B;
+  --color-harvest-pale: #FBF0CF;
 
-  --color-paper: #FAF8F5;
+  --color-paper: #FAF8F2;
   --color-paper-card: #FFFFFF;
-  --color-paper-muted: #EFECE6;
-  --color-paper-dark: #E7E2D9;
+  --color-paper-muted: #F2EFE7;
+  --color-paper-dark: #E3DED2;
 
-  --color-charcoal: #1A201C;
-  --color-charcoal-muted: #4B5563;
+  --color-charcoal: #18261E;
+  --color-charcoal-muted: #526158;
 
   --font-sans: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Devanagari', 'Noto Sans Ol Chiki', sans-serif;
   --font-editorial: 'Plus Jakarta Sans', 'Georgia', serif;
