@@ -165,8 +165,8 @@ export const Sidebar = ({
 
   return (
     <>
-      {/* Desktop Fixed Sidebar */}
-      <aside className="hidden lg:block w-[232px] shrink-0 sticky top-0 h-screen border-r border-forest-dark/20 z-30">
+      {/* Desktop Fixed Full-Height Sidebar */}
+      <aside className="hidden lg:block w-[232px] fixed inset-y-0 left-0 border-r border-forest-dark/20 z-30">
         {renderContent()}
       </aside>
 
@@ -185,3 +185,4 @@ export const Sidebar = ({
     </>
   );
 };
+

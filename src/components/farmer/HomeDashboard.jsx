@@ -147,8 +147,8 @@ export const HomeDashboard = ({ onMicClick, onScanClick, onTabChange }) => {
 
             <div className="flex items-start gap-3.5">
               <img
-                src="https://images.unsplash.com/photo-1536304993881-ff6e9eefa2a6?auto=format&fit=crop&w=260&q=75"
-                alt="Paddy crop"
+                src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=260&q=75"
+                alt="Golden paddy field"
                 className="w-20 h-20 rounded-xl object-cover shrink-0 border border-paper-dark"
               />
               <div className="min-w-0 space-y-1">
@@ -156,7 +156,7 @@ export const HomeDashboard = ({ onMicClick, onScanClick, onTabChange }) => {
                   {t('healthActionVal')}
                 </p>
                 <p className="text-xs text-charcoal-muted leading-relaxed line-clamp-2">
-                  {liveWeather?.actionAdvice || t('weatherActionDesc')}
+                  {t('weatherActionDesc')}
                 </p>
               </div>
             </div>
@@ -192,7 +192,7 @@ export const HomeDashboard = ({ onMicClick, onScanClick, onTabChange }) => {
               <div className="flex-1 min-w-0 space-y-2">
                 <p className="text-xs font-bold text-forest flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5 text-leaf shrink-0" />
-                  <span className="truncate">{profile.crop} — {t('healthSoilVal')}</span>
+                  <span className="truncate">{t('currentCrop')} — {t('healthSoilVal')}</span>
                 </p>
                 <p className="text-xs text-charcoal-muted leading-relaxed">
                   {liveWeather && liveWeather.humidity >= 78
@@ -361,3 +361,4 @@ export const HomeDashboard = ({ onMicClick, onScanClick, onTabChange }) => {
     </div>
   );
 };
+

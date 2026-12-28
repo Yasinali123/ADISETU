@@ -85,8 +85,8 @@ function MainContent() {
         setMobileOpen={setMobileMenuOpen}
       />
 
-      {/* Right Content Shell */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
+      {/* Right Content Shell (offset by fixed sidebar width on desktop) */}
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen lg:pl-[232px]">
         {/* Top Navigation Bar */}
         <Header
           setActiveTab={setActiveTab}
@@ -137,8 +137,8 @@ function MainContent() {
           </Suspense>
         </main>
 
-        {/* Footer (compact on dashboard) */}
-        <Footer />
+        {/* Footer — hidden on Home dashboard for a clean full-screen dashboard look matching reference */}
+        {activeTab !== 'home' && <Footer />}
       </div>
 
       {/* Mobile Bottom Navigation */}

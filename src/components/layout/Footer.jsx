@@ -37,9 +37,9 @@ export const Footer = () => {
 
           {/* Col 2: Jharkhand Agricultural Institutes */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold uppercase text-harvest-amber tracking-wider">
+            <p className="text-xs font-bold uppercase text-harvest-amber tracking-wider">
               {t('footerPartnersTitle')}
-            </h4>
+            </p>
             <ul className="space-y-2 text-xs font-semibold text-paper-muted">
               <li>{t('footerPartner1')}</li>
               <li>{t('footerPartner2')}</li>
@@ -50,9 +50,9 @@ export const Footer = () => {
 
           {/* Col 3: Accessibility & Language */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold uppercase text-harvest-amber tracking-wider">
+            <p className="text-xs font-bold uppercase text-harvest-amber tracking-wider">
               {t('footerDialectsTitle')}
-            </h4>
+            </p>
             <ul className="space-y-2 text-xs font-semibold text-paper-muted">
               <li>{t('footerDialect1')}</li>
               <li>{t('footerDialect2')}</li>
