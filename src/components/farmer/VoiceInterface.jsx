@@ -538,57 +538,57 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
   };
 
   return (
-    <section className="py-5 sm:py-6 max-w-4xl mx-auto space-y-5 sm:space-y-6 animate-fadeIn">
-      {/* Header */}
-      <div className="text-center space-y-3 relative">
-        <div className="flex flex-wrap items-center justify-center gap-2">
+    <section className="py-2 sm:py-6 max-w-4xl mx-auto space-y-3 sm:space-y-5 animate-fadeIn">
+      {/* Compact Header on Mobile so the Mic stays right in the center of the screen */}
+      <div className="text-center space-y-2 relative">
+        <div className="hidden sm:flex items-center justify-center gap-2">
           <span className="text-xs font-black uppercase tracking-widest text-harvest bg-harvest-pale px-3 py-1 rounded-full flex items-center gap-1.5 shadow-sm">
             <Sprout className="w-3.5 h-3.5 text-harvest" />
             Auto Same-Language Reply • Santhali, Hindi & More
           </span>
-          
-          <button
-            onClick={() => setShowSettings(!showSettings)}
-            className="p-1.5 rounded-full bg-paper border border-paper-dark text-charcoal hover:text-forest hover:bg-paper-dark transition-all flex items-center gap-1 px-2.5"
-            title="Configure API Keys & Santhali / Indian Voice Models"
-          >
-            <Settings className="w-4 h-4 text-forest" />
-            <span className="text-xxs font-bold uppercase hidden sm:inline">Settings</span>
-          </button>
         </div>
 
-        <h2 className="text-3xl sm:text-4xl font-black text-forest">
-          {t('voiceTitle')}
-        </h2>
-        <p className="text-sm sm:text-base text-charcoal-muted max-w-md mx-auto">
+        <div className="flex items-center justify-center gap-2">
+          <h2 className="text-2xl sm:text-4xl font-black text-forest leading-tight">
+            {t('voiceTitle')}
+          </h2>
+          <button
+            onClick={() => setShowSettings(!showSettings)}
+            className="p-2 rounded-full bg-paper-card border border-paper-dark text-charcoal hover:text-forest transition-all"
+            title="Configure API Keys & Voice Models"
+          >
+            <Settings className="w-4 h-4 text-forest" />
+          </button>
+        </div>
+        <p className="hidden sm:block text-sm sm:text-base text-charcoal-muted max-w-md mx-auto">
           {t('voiceSub')}
         </p>
 
-        {/* Sub-Tab Switcher */}
-        <div className="flex justify-center pt-2">
-          <div className="bg-paper-card border border-paper-dark p-1 rounded-2xl flex flex-col sm:flex-row gap-1 shadow-inner w-full sm:w-auto">
+        {/* Compact Single-Row Sub-Tab Switcher */}
+        <div className="flex justify-center">
+          <div className="bg-paper-card border border-paper-dark p-1 rounded-2xl grid grid-cols-2 gap-1 shadow-inner w-full sm:w-auto">
             <button
               onClick={() => setActiveSubTab('assistant')}
-              className={`px-4 py-2.5 sm:py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
+              className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
                 activeSubTab === 'assistant' 
                   ? 'bg-forest text-paper shadow-md' 
                   : 'text-charcoal-muted hover:text-forest'
               }`}
             >
-              <Mic className="w-3.5 h-3.5 text-harvest" />
-              <span>AI Farm Advisor</span>
+              <Mic className="w-3.5 h-3.5 text-harvest shrink-0" />
+              <span className="truncate">{lang === 'hi' ? 'सलाहकार' : lang === 'sat' ? 'ᱥᱟᱞᱟᱦᱠᱟᱨ' : 'Voice Advisor'}</span>
             </button>
             
             <button
               onClick={() => setActiveSubTab('studio')}
-              className={`px-4 py-2.5 sm:py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
+              className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
                 activeSubTab === 'studio' 
                   ? 'bg-forest text-paper shadow-md' 
                   : 'text-charcoal-muted hover:text-forest'
               }`}
             >
-              <Languages className="w-3.5 h-3.5 text-harvest" />
-              <span>Sarvam AI Accent & Translate Studio</span>
+              <Languages className="w-3.5 h-3.5 text-harvest shrink-0" />
+              <span className="truncate">{lang === 'hi' ? 'अनुवाद' : lang === 'sat' ? 'ᱛᱚᱨᱡᱚᱢᱟ' : 'Translate'}</span>
             </button>
           </div>
         </div>
@@ -713,10 +713,10 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
       ) : (
         <>
           {/* Main Ambient Voice Focal Card */}
-          <div className="bg-gradient-to-b from-forest to-forest-dark rounded-4xl p-6 sm:p-10 text-paper text-center shadow-elevated-farm border-4 border-paper-card space-y-6 relative overflow-hidden">
+          <div className="bg-gradient-to-b from-forest to-forest-dark rounded-3xl sm:rounded-4xl p-4 sm:p-10 text-paper text-center shadow-elevated-farm border-2 sm:border-4 border-paper-card space-y-4 sm:space-y-6 relative overflow-hidden">
             
             {/* Status Header Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-forest-light/30 pb-4">
+            <div className="flex flex-wrap items-center justify-center sm:justify-between gap-2 border-b border-forest-light/30 pb-3">
               
               {/* Status Badge */}
               <div className="flex items-center gap-2">
@@ -733,8 +733,8 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
                 </span>
               </div>
 
-              {/* Language Switcher Bar */}
-              <div className="flex items-center gap-2">
+              {/* Language Switcher Bar (hidden on mobile because top bar already has full switcher) */}
+              <div className="hidden sm:flex items-center gap-2">
                 <span className="text-xs text-paper-muted font-bold hidden sm:inline">{t('voiceLanguagesSupported')}</span>
                 <div className="flex bg-forest-light p-1 rounded-xl border border-leaf-soft/30">
                   <button

@@ -91,7 +91,7 @@ function MainContent() {
 
         {/* Simple Back-to-Home bar on feature screens */}
         {isSubPage && (
-          <div className="pt-5 pb-1 animate-fadeIn">
+          <div className="pt-2.5 sm:pt-5 pb-0.5 animate-fadeIn">
             <button
               onClick={() => setActiveTab('home')}
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-paper-card border border-paper-dark hover:border-forest text-xs font-bold text-forest shadow-xs transition-all hover:bg-paper-muted"
