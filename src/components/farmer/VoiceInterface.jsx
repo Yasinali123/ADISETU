@@ -218,6 +218,76 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
     }
   };
 
+  // Helper to safely create and start a fresh SpeechRecognition instance
+  const startStandardMic = (silentOnFail = false) => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      if (!silentOnFail) {
+        setErrorMessage('Speech recognition is not supported in this browser. Please type your question below.');
+        textInputRef.current?.focus();
+      }
+      return;
+    }
+
+    // Abort any stale instance to prevent InvalidStateError on mobile Chrome
+    if (recognitionRef.current) {
+      try { recognitionRef.current.abort(); } catch {}
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = lang === 'hi' ? 'hi-IN' : 'en-US';
+    recognition.continuous = false;
+    recognition.interimResults = true;
+
+    recognition.onstart = () => {
+      setIsListening(true);
+      setErrorMessage('');
+    };
+
+    recognition.onresult = (event) => {
+      const currentTranscript = Array.from(event.results)
+        .map(result => result[0].transcript)
+        .join('');
+      setTranscript(currentTranscript);
+      latestTranscriptRef.current = currentTranscript;
+    };
+
+    recognition.onerror = (err) => {
+      console.warn('[SpeechRecognition] Error:', err.error);
+      setIsListening(false);
+      if (silentOnFail) return;
+      if (err.error === 'not-allowed' || err.error === 'service-not-allowed') {
+        setErrorMessage('Microphone access was denied. Please allow microphone permission in browser settings or type your question below.');
+      } else if (err.error === 'no-speech') {
+        setErrorMessage('No speech detected. Please tap the mic and speak clearly, or type your question below.');
+      } else if (err.error !== 'aborted' && lang !== 'sat') {
+        setErrorMessage('Speech recognition encountered an issue. Please tap again or type your question below.');
+      }
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+      const finalQuery = latestTranscriptRef.current?.trim();
+      if (finalQuery && !queryProcessedRef.current) {
+        queryProcessedRef.current = true;
+        latestTranscriptRef.current = '';
+        processQuery(finalQuery);
+      }
+    };
+
+    recognitionRef.current = recognition;
+
+    try {
+      recognition.start();
+    } catch (e) {
+      console.warn('[SpeechRecognition] Start error:', e);
+      setIsListening(false);
+      if (!silentOnFail) {
+        setErrorMessage('Could not activate microphone. Please tap the mic button again or type below.');
+      }
+    }
+  };
+
   // One-tap auto-listen when opened via any Speak/Mic button in the app
   useEffect(() => {
     if (!autoStartToken || autoStartToken === lastAutoStartRef.current) return;
@@ -234,15 +304,11 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
 
       if (lang === 'sat') {
         startSanthaliMicRecording();
-      } else if (recognitionRef.current) {
-        try {
-          recognitionRef.current.lang = lang === 'hi' ? 'hi-IN' : 'en-US';
-          recognitionRef.current.start();
-        } catch {
-          // If browser blocks auto-start before gesture propagation, mic button stays ready
-        }
+      } else {
+        // Silent on fail so mobile browsers that block async auto-start never show an error banner
+        startStandardMic(true);
       }
-    }, 120);
+    }, 150);
 
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -262,7 +328,7 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
       if (lang === 'sat' && mediaRecorderRef.current) {
         stopSanthaliMicRecording();
       } else if (recognitionRef.current) {
-        try { recognitionRef.current.stop(); } catch (e) {}
+        try { recognitionRef.current.stop(); } catch {}
         setIsListening(false);
         const queryToProcess = latestTranscriptRef.current?.trim() || transcript.trim();
         if (queryToProcess && !queryProcessedRef.current) {
@@ -280,18 +346,8 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
 
       if (lang === 'sat') {
         startSanthaliMicRecording();
-      } else if (recognitionRef.current) {
-        try {
-          recognitionRef.current.lang = lang === 'hi' ? 'hi-IN' : 'en-US';
-          recognitionRef.current.start();
-        } catch (e) {
-          console.warn('[SpeechRecognition] Start error:', e);
-          setErrorMessage('Could not activate microphone. Please type your question below.');
-          textInputRef.current?.focus();
-        }
       } else {
-        setErrorMessage('Speech recognition is not supported in this browser. Please type your question below.');
-        textInputRef.current?.focus();
+        startStandardMic(false);
       }
     }
   };
@@ -673,7 +729,7 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
             </p>
 
             {/* Direct Text Question Input */}
-            <form onSubmit={handleSendText} className="pt-2 flex gap-2 max-w-lg mx-auto">
+            <form onSubmit={handleSendText} className="pt-2 flex items-center gap-2 w-full max-w-lg mx-auto min-w-0">
               <input
                 ref={textInputRef}
                 type="text"
@@ -681,17 +737,17 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
                 onChange={(e) => setTextInput(e.target.value)}
                 placeholder={
                   lang === 'hi' 
-                    ? "फसल, खाद या कीट से जुड़ा कोई भी सवाल टाइप करें..." 
+                    ? "फसल, खाद या कीट का सवाल लिखें..." 
                     : lang === 'sat'
                     ? "ᱪᱟᱥ ᱟᱨ ᱨᱟᱱ ᱵᱟᱵᱚᱛ ᱠᱩᱠᱞᱤ ᱚᱞ ᱢᱮ..."
                     : "Type any farming question here..."
                 }
-                className="flex-grow px-4 py-2.5 rounded-2xl bg-forest-light/90 border border-leaf-soft/40 text-paper placeholder-paper-muted/60 text-sm focus:outline-none focus:ring-2 focus:ring-harvest"
+                className="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-forest-light/90 border border-leaf-soft/40 text-paper placeholder-paper-muted/60 text-sm focus:outline-none focus:ring-2 focus:ring-harvest"
               />
               <button
                 type="submit"
                 disabled={isProcessing || !textInput.trim()}
-                className="px-5 py-2.5 rounded-2xl bg-harvest text-forest-dark font-black text-sm hover:bg-harvest-amber transition-all flex items-center gap-1.5 shadow-md disabled:opacity-50"
+                className="shrink-0 px-4 py-2.5 rounded-2xl bg-harvest text-forest-dark font-black text-sm hover:bg-harvest-amber transition-all flex items-center gap-1.5 shadow-md disabled:opacity-50"
               >
                 <Send className="w-4 h-4" />
                 <span>Ask</span>
