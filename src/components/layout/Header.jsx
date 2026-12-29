@@ -74,8 +74,8 @@ export const Header = ({ setActiveTab, setIsAdminMode, onOpenAuth, onOpenMobileM
                 lang === 'hi'
                   ? 'बोलें या खोजें... (जैसे धान की सलाह)'
                   : lang === 'sat'
-                  ? 'ᱨᱚᱲ ᱢᱮ ᱥᱮ ᱥᱮᱸᱫᱽᱨᱟ ᱢᱮ...'
-                  : 'Speak or search... (e.g. paddy advice)'
+                    ? 'ᱨᱚᱲ ᱢᱮ ᱥᱮ ᱥᱮᱸᱫᱽᱨᱟ ᱢᱮ...'
+                    : 'Speak or search... (e.g. paddy advice)'
               }
               className="w-full pl-10 pr-11 py-2 rounded-full bg-paper-card border border-paper-dark text-sm text-forest placeholder-charcoal-muted/70 focus:outline-none focus:border-forest transition-colors"
             />
@@ -108,6 +108,9 @@ export const Header = ({ setActiveTab, setIsAdminMode, onOpenAuth, onOpenMobileM
               <option value="en">English</option>
               <option value="hi">हिन्दी</option>
               <option value="sat">ᱥᱟᱱᱛᱟᱲᱤ</option>
+              {import.meta.env?.VITE_ENABLE_KURUKH === 'true' && (
+                <option value="kru">कुड़ुख़</option>
+              )}
             </select>
           </div>
 
@@ -144,21 +147,26 @@ export const Header = ({ setActiveTab, setIsAdminMode, onOpenAuth, onOpenMobileM
 
       {/* Dedicated Mobile Language Strip */}
       <div className="sm:hidden px-3 pb-2.5">
-        <div className="grid grid-cols-3 bg-paper-card p-1 rounded-xl border border-paper-dark">
+        <div
+          className={`grid ${import.meta.env?.VITE_ENABLE_KURUKH === 'true' ? 'grid-cols-4' : 'grid-cols-3'
+            } bg-paper-card p-1 rounded-xl border border-paper-dark`}
+        >
           {[
             { code: 'en', label: 'English' },
             { code: 'hi', label: 'हिन्दी' },
             { code: 'sat', label: 'ᱥᱟᱱᱛᱟᱲᱤ' },
+            ...(import.meta.env?.VITE_ENABLE_KURUKH === 'true'
+              ? [{ code: 'kru', label: 'कुड़ुख़' }]
+              : []),
           ].map((opt) => (
             <button
               key={opt.code}
               type="button"
               onClick={() => setLang(opt.code)}
-              className={`py-1 rounded-lg text-xs font-bold transition-all ${
-                lang === opt.code
+              className={`py-1 rounded-lg text-xs font-bold transition-all ${lang === opt.code
                   ? 'bg-forest text-paper shadow-xs'
                   : 'text-charcoal-muted hover:text-forest'
-              }`}
+                }`}
             >
               {opt.label}
             </button>

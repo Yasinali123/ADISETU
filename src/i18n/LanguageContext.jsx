@@ -1,11 +1,11 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { translations } from './translations';
-import { 
-  playSarvamAudio, 
-  stopSarvamAudio, 
-  sarvamTranslate, 
-  DEFAULT_SARVAM_KEY, 
-  INDIAN_VOICES 
+import {
+  playSarvamAudio,
+  stopSarvamAudio,
+  sarvamTranslate,
+  DEFAULT_SARVAM_KEY,
+  INDIAN_VOICES
 } from '../api/sarvamApi';
 
 const LanguageContext = createContext();
@@ -23,7 +23,7 @@ export const LanguageProvider = ({ children }) => {
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [audioText, setAudioText] = useState('');
   const playbackTokenRef = useRef(0);
-  
+
   // Sarvam AI Voice & Translation Settings
   const [isSarvamVoiceActive, setIsSarvamVoiceActive] = useState(true);
   const [selectedVoice, setSelectedVoice] = useState('ritu'); // 'ritu', 'simran', 'shubh', 'aditya', etc.
@@ -47,6 +47,36 @@ export const LanguageProvider = ({ children }) => {
     const myToken = ++playbackTokenRef.current;
     setAudioText(textToSpeak);
     setIsPlayingAudio(true);
+
+    // Optional Kurukh TTS route (strictly gated behind VITE_ENABLE_KURUKH=true)
+    if (speakLang === 'kru' && import.meta.env?.VITE_ENABLE_KURUKH === 'true') {
+      try {
+        const res = await fetch('/api/kurukh-tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: textToSpeak }),
+        });
+        if (res.ok) {
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const audio = new Audio(url);
+          audio.onended = () => {
+            URL.revokeObjectURL(url);
+            if (playbackTokenRef.current === myToken) setIsPlayingAudio(false);
+          };
+          audio.onerror = () => {
+            URL.revokeObjectURL(url);
+            if (playbackTokenRef.current === myToken) fallbackWebSpeech(textToSpeak, 'hi', myToken);
+          };
+          if (playbackTokenRef.current === myToken) await audio.play();
+          return;
+        }
+      } catch (err) {
+        console.warn('[Kurukh TTS] Falling back to hi-IN speech:', err?.message || err);
+      }
+      fallbackWebSpeech(textToSpeak, 'hi', myToken);
+      return;
+    }
 
     if (isSarvamVoiceActive) {
       let fellBack = false;

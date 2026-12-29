@@ -1,5 +1,6 @@
 // Central i18n Translation Dictionary for ADISETU (Jharkhand)
-// Supported languages: 'en' (English), 'hi' (Hindi - हिन्दी), 'sat' (Santhali - ᱥᱟᱱᱛᱟᱲᱤ)
+// Supported languages: 'en' (English), 'hi' (Hindi - हिन्दी), 'sat' (Santhali - ᱥᱟᱱᱛᱟᱲᱤ), optional 'kru' (Kurukh - कुड़ुख़)
+import { kurukhTranslations } from './kurukh.js';
 
 export const translations = {
   en: {
@@ -9,7 +10,7 @@ export const translations = {
     brandSubline: "See your crop. Understand your land. Know your weather. Grow smarter.",
     locationDefault: "Khunti, Jharkhand",
     currentCrop: "Paddy (Dhan)",
-    
+
     // Nav
     navHome: "Home",
     navScan: "Scan Crop",
@@ -30,7 +31,7 @@ export const translations = {
     heroPrimaryCta: "Start with your farm",
     heroSecondaryCta: "See how it works",
     heroVoiceTrigger: "Ask ADISETU",
-    
+
     // Interactive Hero Demo
     heroDemoTitle: "Interactive Demo: Voice & Vision AI",
     heroDemoFarmerAsk: "Is fasal mein kya problem hai?",
@@ -40,7 +41,7 @@ export const translations = {
     heroDemoStep4: "Recommendation generated",
     heroDemoAudioBtn: "Listen in Hindi / Santhali",
     heroDemoSpeechResponse: "Aapke tamatar ke podhe mein Early Blight ke lakshan hain. Barsat se pehle organic Copper Oxychloride ka chhidkaw karein.",
-    
+
     // Dashboard Focal Workspace
     greeting: "Good morning, Farmer",
     askFarmHeading: "Ask your farm",
@@ -726,5 +727,6 @@ export const translations = {
     footerDialect4: "ᱨᱚᱲ ᱠᱟᱛᱮ ᱠᱩᱞᱤ",
     footerCopyright: "© 2026 ᱟᱫᱤᱥᱮᱛᱩ (ᱡᱷᱟᱨᱠᱷᱚᱸᱰ)᱾",
     footerSafety: "ᱥᱩᱨᱚᱠᱷᱤᱛ ᱟᱨ ᱥᱟᱹᱨᱤ ᱡᱟᱸᱪ ᱢᱟᱱᱚᱠ"
-  }
+  },
+  kru: kurukhTranslations
 };

@@ -625,6 +625,56 @@ wss.on('connection', (clientWs, req) => {
   });
 });
 
+// Optional Kurukh (`kru`) Voice-First routes — strictly gated behind ENABLE_KURUKH=true (default false)
+if (String(process.env.ENABLE_KURUKH || '').toLowerCase() === 'true') {
+  const { KurukhASRProvider } = await import('./services/kurukh/asrProvider.js');
+  const { answerKurukhQuery } = await import('./services/kurukh/translateBridge.js');
+  const { KurukhTTSProvider } = await import('./services/kurukh/ttsProvider.js');
+
+  app.post('/api/kurukh-stt', async (req, res) => {
+    try {
+      const { audioBase64, mimeType = 'audio/webm' } = req.body || {};
+      if (!audioBase64) return res.status(400).json({ success: false, error: 'audioBase64 is required.' });
+      const result = await new KurukhASRProvider().transcribe(Buffer.from(audioBase64, 'base64'), mimeType);
+      return res.status(result.success ? 200 : 502).json(result);
+    } catch (err) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  app.post('/api/kurukh-chat', async (req, res) => {
+    try {
+      const { question, history = [] } = req.body || {};
+      if (!question || !String(question).trim()) {
+        return res.status(400).json({ success: false, error: 'Question is required.' });
+      }
+      const result = await answerKurukhQuery(question, history);
+      return res.status(200).json({ success: true, language: 'kru', ...result });
+    } catch (err) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  app.post('/api/kurukh-tts', async (req, res) => {
+    try {
+      const { text, input } = req.body || {};
+      const rawText = text || input || '';
+      if (!rawText || !String(rawText).trim()) {
+        return res.status(400).json({ success: false, error: 'Text is required for Kurukh TTS.' });
+      }
+      const { audioBuffer, contentType, provider: usedProvider } =
+        await new KurukhTTSProvider().synthesize(rawText);
+      res.setHeader('Content-Type', contentType || 'audio/wav');
+      res.setHeader('X-Kurukh-TTS-Provider', usedProvider);
+      return res.status(200).send(audioBuffer);
+    } catch (err) {
+      return res.status(502).json({ success: false, error: err.message });
+    }
+  });
+
+  console.log('[ADISETU Server] Kurukh (`kru`) routes enabled.');
+}
+
 // Serve frontend build from dist folder for production deployment (Render)
 const distPath = path.join(__dirname, 'dist');
 if (fs.existsSync(distPath)) {

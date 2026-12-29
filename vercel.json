@@ -29,6 +29,18 @@
       "destination": "/api/reverse-geocode"
     },
     {
+      "source": "/api/kurukh-stt",
+      "destination": "/api/kurukh-stt"
+    },
+    {
+      "source": "/api/kurukh-chat",
+      "destination": "/api/kurukh-chat"
+    },
+    {
+      "source": "/api/kurukh-tts",
+      "destination": "/api/kurukh-tts"
+    },
+    {
       "source": "/api/mandi-prices",
       "destination": "/api/mandi-prices"
     },

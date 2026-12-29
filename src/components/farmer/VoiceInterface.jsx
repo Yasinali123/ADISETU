@@ -5,23 +5,23 @@ import { transcribeAudioWithWhisper } from '../../api/sttApi';
 import { extractRecommendations } from '../../utils/extractRecommendations';
 import { RecommendedInputsBar } from './RecommendedInputsBar';
 import { SarvamStudio } from './SarvamStudio';
-import { 
-  SANTHALI_STT_MODELS, 
-  DEFAULT_SANTHALI_MODEL, 
-  transcribeSanthaliAudio 
+import {
+  SANTHALI_STT_MODELS,
+  DEFAULT_SANTHALI_MODEL,
+  transcribeSanthaliAudio
 } from '../../api/santhaliSttApi';
-import { 
-  Mic, 
-  Volume2, 
-  Sprout, 
-  Send, 
-  Settings, 
-  AlertCircle, 
-  Loader2, 
-  Languages, 
-  Radio, 
-  Key, 
-  Disc, 
+import {
+  Mic,
+  Volume2,
+  Sprout,
+  Send,
+  Settings,
+  AlertCircle,
+  Loader2,
+  Languages,
+  Radio,
+  Key,
+  Disc,
   ArrowRight,
   Trash2,
   User,
@@ -29,12 +29,12 @@ import {
 } from 'lucide-react';
 
 export const VoiceInterface = ({ autoStartToken = 0 }) => {
-  const { 
-    lang, 
-    setLang, 
-    t, 
-    playAudioResponse, 
-    stopAudio, 
+  const {
+    lang,
+    setLang,
+    t,
+    playAudioResponse,
+    stopAudio,
     isPlayingAudio,
     isSarvamVoiceActive,
     setIsSarvamVoiceActive,
@@ -53,7 +53,7 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
   const [textInput, setTextInput] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [showSettings, setShowSettings] = useState(false);
-  
+
   // API Keys & Model States
   const [customKey, setCustomKey] = useState(localStorage.getItem('groq_api_key') || localStorage.getItem('xai_api_key') || '');
   const [customSarvamKey, setCustomSarvamKey] = useState(sarvamApiKey);
@@ -61,7 +61,7 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
   const [santhaliModel, setSanthaliModel] = useState(
     localStorage.getItem('santhali_stt_model') || DEFAULT_SANTHALI_MODEL
   );
-  
+
   const [activeSubTab, setActiveSubTab] = useState('assistant'); // 'assistant' | 'studio'
   const [chatHistory, setChatHistory] = useState([]);
 
@@ -149,10 +149,10 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
 
     return () => {
       if (recognitionRef.current) {
-        try { recognitionRef.current.stop(); } catch (e) {}
+        try { recognitionRef.current.stop(); } catch (e) { }
       }
       if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
-        try { mediaRecorderRef.current.stop(); } catch (e) {}
+        try { mediaRecorderRef.current.stop(); } catch (e) { }
       }
     };
   }, [lang]);
@@ -238,8 +238,28 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
         try {
           let recognizedText = '';
 
+          // Optional Kurukh (`kru`) ASR route (strictly gated behind VITE_ENABLE_KURUKH=true)
+          if (lang === 'kru' && import.meta.env?.VITE_ENABLE_KURUKH === 'true') {
+            const reader = new FileReader();
+            const audioBase64 = await new Promise((resolve, reject) => {
+              reader.onloadend = () => resolve(String(reader.result || '').split('base64,')[1] || '');
+              reader.onerror = reject;
+              reader.readAsDataURL(audioBlob);
+            });
+            const kruRes = await fetch('/api/kurukh-stt', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ audioBase64, mimeType: audioBlob.type || 'audio/webm' }),
+            });
+            const kruData = await kruRes.json().catch(() => ({}));
+            recognizedText = (kruData?.text || '').trim();
+            if (!recognizedText && kruData?.fallbackMessage) {
+              throw new Error(kruData.fallbackMessage);
+            }
+          }
+
           // For Santhali: try dedicated HF Santhali STT when token is configured, otherwise Groq Whisper auto-detect
-          if (lang === 'sat' && hfApiKey) {
+          if (!recognizedText && lang === 'sat' && hfApiKey) {
             const hfResult = await transcribeSanthaliAudio({
               audioBlob,
               model: santhaliModel,
@@ -309,7 +329,7 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
 
     // Abort any stale instance to prevent InvalidStateError on mobile Chrome
     if (recognitionRef.current) {
-      try { recognitionRef.current.abort(); } catch {}
+      try { recognitionRef.current.abort(); } catch { }
     }
 
     const recognition = new SpeechRecognition();
@@ -406,7 +426,7 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
       if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
         stopSanthaliMicRecording();
       } else if (recognitionRef.current) {
-        try { recognitionRef.current.stop(); } catch {}
+        try { recognitionRef.current.stop(); } catch { }
         setIsListening(false);
         const queryToProcess = latestTranscriptRef.current?.trim() || transcript.trim();
         if (queryToProcess && !queryProcessedRef.current) {
@@ -473,7 +493,7 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
       mediaRecorderRef.current.stop();
       setIsListening(false);
     } else if (recognitionRef.current && isListening) {
-      try { recognitionRef.current.stop(); } catch {}
+      try { recognitionRef.current.stop(); } catch { }
       setIsListening(false);
     }
   };
@@ -500,10 +520,28 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
     setErrorMessage('');
 
     try {
-      const detectedQueryLang = detectLanguageFromText(cleanQuery, lang);
-      const answer = await askGrokAI(cleanQuery, detectedQueryLang.code, customKey, chatHistory);
+      let answer = '';
+      let answerLangCode = lang;
 
-      const detectedAnswerLang = detectLanguageFromText(answer, detectedQueryLang.code);
+      if (lang === 'kru' && import.meta.env?.VITE_ENABLE_KURUKH === 'true') {
+        const kruRes = await fetch('/api/kurukh-chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: cleanQuery, history: chatHistory }),
+        });
+        const kruData = await kruRes.json().catch(() => ({}));
+        if (!kruRes.ok || !kruData.answer) {
+          throw new Error(kruData.error || 'Kurukh advisory failed.');
+        }
+        answer = kruData.answer;
+        answerLangCode = 'kru';
+      } else {
+        const detectedQueryLang = detectLanguageFromText(cleanQuery, lang);
+        answer = await askGrokAI(cleanQuery, detectedQueryLang.code, customKey, chatHistory);
+        answerLangCode = detectLanguageFromText(answer, detectedQueryLang.code).code;
+      }
+
+      const detectedAnswerLang = { code: answerLangCode };
       const answerId = 'ai_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
 
       const assistantMsg = {
@@ -571,23 +609,21 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
           <div className="bg-paper-card border border-paper-dark p-1 rounded-2xl grid grid-cols-2 gap-1 shadow-inner w-full sm:w-auto">
             <button
               onClick={() => setActiveSubTab('assistant')}
-              className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
-                activeSubTab === 'assistant' 
-                  ? 'bg-forest text-paper shadow-md' 
+              className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${activeSubTab === 'assistant'
+                  ? 'bg-forest text-paper shadow-md'
                   : 'text-charcoal-muted hover:text-forest'
-              }`}
+                }`}
             >
               <Mic className="w-3.5 h-3.5 text-harvest shrink-0" />
               <span className="truncate">{lang === 'hi' ? 'सलाहकार' : lang === 'sat' ? 'ᱥᱟᱞᱟᱦᱠᱟᱨ' : 'Voice Advisor'}</span>
             </button>
-            
+
             <button
               onClick={() => setActiveSubTab('studio')}
-              className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
-                activeSubTab === 'studio' 
-                  ? 'bg-forest text-paper shadow-md' 
+              className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${activeSubTab === 'studio'
+                  ? 'bg-forest text-paper shadow-md'
                   : 'text-charcoal-muted hover:text-forest'
-              }`}
+                }`}
             >
               <Languages className="w-3.5 h-3.5 text-harvest shrink-0" />
               <span className="truncate">{lang === 'hi' ? 'अनुवाद' : lang === 'sat' ? 'ᱛᱚᱨᱡᱚᱢᱟ' : 'Translate'}</span>
@@ -716,22 +752,21 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
         <>
           {/* Main Ambient Voice Focal Card */}
           <div className="bg-gradient-to-b from-forest to-forest-dark rounded-3xl sm:rounded-4xl p-4 sm:p-10 text-paper text-center shadow-elevated-farm border-2 sm:border-4 border-paper-card space-y-4 sm:space-y-6 relative overflow-hidden">
-            
+
             {/* Status Header Bar */}
             <div className="flex flex-wrap items-center justify-center sm:justify-between gap-2 border-b border-forest-light/30 pb-3">
-              
+
               {/* Status Badge */}
               <div className="flex items-center gap-2">
-                <span className={`w-3 h-3 rounded-full ${
-                  isListening ? 'bg-emerald-400 animate-ping' :
-                  isProcessing ? 'bg-amber-400 animate-spin' :
-                  isPlayingAudio ? 'bg-harvest animate-pulse' :
-                  'bg-emerald-400'
-                }`} />
+                <span className={`w-3 h-3 rounded-full ${isListening ? 'bg-emerald-400 animate-ping' :
+                    isProcessing ? 'bg-amber-400 animate-spin' :
+                      isPlayingAudio ? 'bg-harvest animate-pulse' :
+                        'bg-emerald-400'
+                  }`} />
                 <span className="text-xs font-bold uppercase tracking-wider text-paper-muted">
                   {isListening ? (lang === 'sat' ? 'Recording Santhali voice...' : 'Listening to your voice...') :
-                   isProcessing ? 'AI Generating Advice...' :
-                   isPlayingAudio ? 'Speaking Voice Answer...' : 'AI Ready to Help'}
+                    isProcessing ? 'AI Generating Advice...' :
+                      isPlayingAudio ? 'Speaking Voice Answer...' : 'AI Ready to Help'}
                 </span>
               </div>
 
@@ -769,7 +804,7 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
                   <AlertCircle className="w-4 h-4 text-amber-400 flex-shrink-0" />
                   {errorMessage}
                 </span>
-                <button 
+                <button
                   onClick={() => setErrorMessage('')}
                   className="text-amber-300 hover:text-white text-xs font-bold px-2 py-0.5 rounded"
                 >
@@ -781,7 +816,7 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
             {/* Giant Hold-to-Talk Mic Centerpiece */}
             <div className="py-4 flex justify-center">
               <div className="relative select-none">
-                
+
                 {/* Wave Ripple Effects */}
                 {isListening && (
                   <>
@@ -799,15 +834,14 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
                   onContextMenu={(e) => e.preventDefault()}
                   disabled={isProcessing}
                   style={{ touchAction: 'none', WebkitUserSelect: 'none' }}
-                  className={`w-36 h-36 sm:w-44 sm:h-44 rounded-full flex flex-col items-center justify-center border-4 border-paper shadow-glow-mic transition-all select-none ${
-                    isListening
+                  className={`w-36 h-36 sm:w-44 sm:h-44 rounded-full flex flex-col items-center justify-center border-4 border-paper shadow-glow-mic transition-all select-none ${isListening
                       ? 'bg-harvest text-forest-dark scale-110 shadow-glow-harvest'
                       : isPlayingAudio
-                      ? 'bg-emerald-500 text-paper scale-105'
-                      : isProcessing
-                      ? 'bg-forest-subtle text-paper opacity-80 cursor-wait'
-                      : 'bg-forest-light text-harvest-amber hover:bg-forest-subtle active:scale-105'
-                  }`}
+                        ? 'bg-emerald-500 text-paper scale-105'
+                        : isProcessing
+                          ? 'bg-forest-subtle text-paper opacity-80 cursor-wait'
+                          : 'bg-forest-light text-harvest-amber hover:bg-forest-subtle active:scale-105'
+                    }`}
                   title="Hold to speak, release to get instant answer"
                 >
                   <Mic className={`w-14 h-14 sm:w-16 sm:h-16 ${isListening ? 'animate-pulse text-forest-dark' : 'text-harvest-amber'}`} />
@@ -815,8 +849,8 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
                     {isListening
                       ? (lang === 'hi' ? 'सुन रहे हैं... छोड़ें' : lang === 'sat' ? 'ᱟᱸᱡᱚᱢᱮᱫᱟ... ᱟᱲᱟᱜ ᱢᱮ' : 'Release to Send')
                       : isProcessing
-                      ? (lang === 'hi' ? 'उत्तर बन रहा है...' : 'Thinking...')
-                      : (lang === 'hi' ? 'दबाकर बोलें' : lang === 'sat' ? 'ᱚᱛᱟ ᱠᱟᱛᱮ ᱨᱚᱲ ᱢᱮ' : 'Hold to Speak')}
+                        ? (lang === 'hi' ? 'उत्तर बन रहा है...' : 'Thinking...')
+                        : (lang === 'hi' ? 'दबाकर बोलें' : lang === 'sat' ? 'ᱚᱛᱟ ᱠᱟᱛᱮ ᱨᱚᱲ ᱢᱮ' : 'Hold to Speak')}
                   </span>
                 </button>
 
@@ -847,10 +881,10 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
               {isListening
                 ? (lang === 'sat' ? 'Recording Santhali audio... tap to finish' : t('voiceListening'))
                 : isProcessing
-                ? "ADISETU AI is analyzing your specific agricultural question..."
-                : isPlayingAudio
-                ? "Speaking advisory answer aloud..."
-                : t('voicePlaceholder')}
+                  ? "ADISETU AI is analyzing your specific agricultural question..."
+                  : isPlayingAudio
+                    ? "Speaking advisory answer aloud..."
+                    : t('voicePlaceholder')}
             </p>
 
             {/* Direct Text Question Input */}
@@ -861,11 +895,11 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
                 value={textInput}
                 onChange={(e) => setTextInput(e.target.value)}
                 placeholder={
-                  lang === 'hi' 
-                    ? "फसल, खाद या कीट का सवाल लिखें..." 
+                  lang === 'hi'
+                    ? "फसल, खाद या कीट का सवाल लिखें..."
                     : lang === 'sat'
-                    ? "ᱪᱟᱥ ᱟᱨ ᱨᱟᱱ ᱵᱟᱵᱚᱛ ᱠᱩᱠᱞᱤ ᱚᱞ ᱢᱮ..."
-                    : "Type any farming question here..."
+                      ? "ᱪᱟᱥ ᱟᱨ ᱨᱟᱱ ᱵᱟᱵᱚᱛ ᱠᱩᱠᱞᱤ ᱚᱞ ᱢᱮ..."
+                      : "Type any farming question here..."
                 }
                 className="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-forest-light/90 border border-leaf-soft/40 text-paper placeholder-paper-muted/60 text-sm focus:outline-none focus:ring-2 focus:ring-harvest"
               />
@@ -905,14 +939,14 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
           {/* MULTI-TURN CONVERSATION THREAD */}
           {chatHistory.length > 0 && (
             <div className="bg-paper-card rounded-3xl p-6 sm:p-8 border border-paper-dark shadow-soft-natural space-y-5 animate-fadeIn">
-              
+
               {/* Thread Header */}
               <div className="flex items-center justify-between border-b border-paper-dark pb-3">
                 <div className="flex items-center gap-2 text-forest font-black text-sm uppercase tracking-wider">
                   <MessageSquare className="w-4 h-4 text-harvest" />
                   <span>Farm Consultation Thread ({chatHistory.filter(m => m.role === 'user').length} questions)</span>
                 </div>
-                
+
                 <button
                   onClick={handleClearHistory}
                   className="px-3 py-1 rounded-xl bg-paper border border-paper-dark text-xs font-bold text-charcoal-muted hover:text-red-600 flex items-center gap-1.5 transition-all"
@@ -926,18 +960,16 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
               {/* Chat Messages Feed */}
               <div className="space-y-4">
                 {chatHistory.map((msg) => (
-                  <div 
+                  <div
                     key={msg.id}
-                    className={`p-4 sm:p-5 rounded-2xl transition-all ${
-                      msg.role === 'user' 
-                        ? 'bg-paper border border-paper-dark text-forest ml-4 sm:ml-12 space-y-1' 
+                    className={`p-4 sm:p-5 rounded-2xl transition-all ${msg.role === 'user'
+                        ? 'bg-paper border border-paper-dark text-forest ml-4 sm:ml-12 space-y-1'
                         : 'bg-forest text-paper mr-4 sm:mr-12 space-y-2 shadow-md'
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center justify-between text-xs font-bold">
-                      <span className={`flex items-center gap-1.5 uppercase tracking-wider ${
-                        msg.role === 'user' ? 'text-harvest' : 'text-harvest-amber'
-                      }`}>
+                      <span className={`flex items-center gap-1.5 uppercase tracking-wider ${msg.role === 'user' ? 'text-harvest' : 'text-harvest-amber'
+                        }`}>
                         {msg.role === 'user' ? (
                           <>
                             <User className="w-3.5 h-3.5" />
