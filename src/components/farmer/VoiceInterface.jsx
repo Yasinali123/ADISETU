@@ -97,6 +97,12 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
       { id: 'q1', label: 'ᱦᱩᱲᱩ ᱥᱤᱛᱷ ᱵᱞᱟᱭᱤᱴ', text: 'ᱦᱩᱲᱩ ᱪᱟᱥ ᱨᱮ ᱥᱤᱛᱷ ᱵᱞᱟᱭᱤᱴ ᱨᱚᱜᱽ ᱞᱟᱹᱜᱤᱫ ᱪᱮᱫ ᱨᱟᱱ ᱪᱟᱯᱟᱰᱟ?' },
       { id: 'q2', label: 'ᱴᱚᱢᱟᱴᱚ ᱨᱚᱜᱽ', text: 'ᱴᱚᱢᱟᱴᱚ ᱪᱟᱥ ᱨᱮ ᱮᱨᱞᱤ ᱵᱞᱟᱭᱤᱴ ᱨᱚᱜᱽ ᱠᱷᱚᱱ ᱪᱮᱫ ᱞᱮᱠᱟ ᱵᱟᱧᱪᱟᱣ ᱦᱩᱭᱩᱜ-ᱟ?' },
       { id: 'q3', label: 'ᱡᱚᱱᱰᱨᱟ ᱪᱟᱥ', text: 'ᱡᱷᱟᱨᱠᱷᱚᱸᱰ ᱨᱮᱱᱟᱜ ᱟᱨᱟᱜ ᱦᱟᱥᱟ ᱨᱮ ᱡᱚᱱᱰᱨᱟ ᱪᱟᱥ ᱞᱟᱹᱜᱤᱫ ᱪᱮᱫ ᱥᱚᱞᱦᱮ ᱢᱮᱱᱟᱜ-ᱟ?' }
+    ],
+    kru: [
+      { id: 'q1', label: 'खैस अतखा पीलापन', text: 'खैस के अतखा पीले क्यों हो रहे हैं?' },
+      { id: 'q2', label: 'चेप की जानकारी', text: 'अगले 3 दिन में चेप कब होगा?' },
+      { id: 'q3', label: 'पोचगो से बचाव', text: 'खेत में पोचगो से फसल कैसे बचाएं?' },
+      { id: 'q4', label: 'हाट में दाम', text: 'हाट में खैस और टमाटर का दाम क्या है?' }
     ]
   };
 
@@ -240,21 +246,25 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
 
           // Optional Kurukh (`kru`) ASR route (strictly gated behind VITE_ENABLE_KURUKH=true)
           if (lang === 'kru' && import.meta.env?.VITE_ENABLE_KURUKH === 'true') {
-            const reader = new FileReader();
-            const audioBase64 = await new Promise((resolve, reject) => {
-              reader.onloadend = () => resolve(String(reader.result || '').split('base64,')[1] || '');
-              reader.onerror = reject;
-              reader.readAsDataURL(audioBlob);
-            });
-            const kruRes = await fetch('/api/kurukh-stt', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ audioBase64, mimeType: audioBlob.type || 'audio/webm' }),
-            });
-            const kruData = await kruRes.json().catch(() => ({}));
-            recognizedText = (kruData?.text || '').trim();
-            if (!recognizedText && kruData?.fallbackMessage) {
-              throw new Error(kruData.fallbackMessage);
+            try {
+              const reader = new FileReader();
+              const audioBase64 = await new Promise((resolve, reject) => {
+                reader.onloadend = () => resolve(String(reader.result || '').split('base64,')[1] || '');
+                reader.onerror = reject;
+                reader.readAsDataURL(audioBlob);
+              });
+              const kruRes = await fetch('/api/kurukh-stt', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ audioBase64, mimeType: audioBlob.type || 'audio/webm' }),
+              });
+              const kruData = await kruRes.json().catch(() => ({}));
+              recognizedText = (kruData?.text || '').trim();
+              if (!recognizedText) {
+                console.warn('[Kurukh STT] No transcript from primary route, falling back to Whisper:', kruData?.error);
+              }
+            } catch (kruErr) {
+              console.warn('[Kurukh STT] Primary route failed, falling back to Whisper:', kruErr.message);
             }
           }
 
@@ -271,7 +281,7 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
           if (!recognizedText) {
             const sttResult = await transcribeAudioWithWhisper({
               audioBlob,
-              language: lang === 'sat' ? 'auto' : lang,
+              language: lang === 'kru' ? 'hi' : lang === 'sat' ? 'auto' : lang,
               apiKey: customKey,
             });
             recognizedText = (sttResult?.text || '').trim();
@@ -847,10 +857,10 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
                   <Mic className={`w-14 h-14 sm:w-16 sm:h-16 ${isListening ? 'animate-pulse text-forest-dark' : 'text-harvest-amber'}`} />
                   <span className="text-[11px] font-black uppercase tracking-wider mt-1 px-2 text-center leading-tight">
                     {isListening
-                      ? (lang === 'hi' ? 'सुन रहे हैं... छोड़ें' : lang === 'sat' ? 'ᱟᱸᱡᱚᱢᱮᱫᱟ... ᱟᱲᱟᱜ ᱢᱮ' : 'Release to Send')
+                      ? (lang === 'hi' || lang === 'kru' ? 'सुन रहे हैं... छोड़ें' : lang === 'sat' ? 'ᱟᱸᱡᱚᱢᱮᱫᱟ... ᱟᱲᱟᱜ ᱢᱮ' : 'Release to Send')
                       : isProcessing
-                        ? (lang === 'hi' ? 'उत्तर बन रहा है...' : 'Thinking...')
-                        : (lang === 'hi' ? 'दबाकर बोलें' : lang === 'sat' ? 'ᱚᱛᱟ ᱠᱟᱛᱮ ᱨᱚᱲ ᱢᱮ' : 'Hold to Speak')}
+                        ? (lang === 'hi' || lang === 'kru' ? 'उत्तर बन रहा है...' : 'Thinking...')
+                        : (lang === 'hi' || lang === 'kru' ? 'दबाकर बोलें' : lang === 'sat' ? 'ᱚᱛᱟ ᱠᱟᱛᱮ ᱨᱚᱲ ᱢᱮ' : 'Hold to Speak')}
                   </span>
                 </button>
 
@@ -897,9 +907,11 @@ export const VoiceInterface = ({ autoStartToken = 0 }) => {
                 placeholder={
                   lang === 'hi'
                     ? "फसल, खाद या कीट का सवाल लिखें..."
-                    : lang === 'sat'
-                      ? "ᱪᱟᱥ ᱟᱨ ᱨᱟᱱ ᱵᱟᱵᱚᱛ ᱠᱩᱠᱞᱤ ᱚᱞ ᱢᱮ..."
-                      : "Type any farming question here..."
+                    : lang === 'kru'
+                      ? "खेत, खाद या मंदर का सवाल लिखें..."
+                      : lang === 'sat'
+                        ? "ᱪᱟᱥ ᱟᱨ ᱨᱟᱱ ᱵᱟᱵᱚᱛ ᱠᱩᱠᱞᱤ ᱚᱞ ᱢᱮ..."
+                        : "Type any farming question here..."
                 }
                 className="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-forest-light/90 border border-leaf-soft/40 text-paper placeholder-paper-muted/60 text-sm focus:outline-none focus:ring-2 focus:ring-harvest"
               />

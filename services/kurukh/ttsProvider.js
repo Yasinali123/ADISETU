@@ -23,7 +23,8 @@ async function synthesizeViaHfApi(normalizedText, cfg) {
     throw new Error('HUGGINGFACE_API_KEY / HF_TOKEN is not configured for Kurukh TTS.');
   }
 
-  const url = `https://api-inference.huggingface.co/models/${cfg.hfTtsModel}`;
+  // Updated from retired api-inference.huggingface.co to router.huggingface.co
+  const url = `https://router.huggingface.co/hf-inference/models/${cfg.hfTtsModel}`;
   const res = await fetch(url, {
     method: 'POST',
     headers: {
