@@ -1,7 +1,47 @@
 import { detectLanguageFromText, buildSameLanguageSystemPrompt } from '../src/utils/languageDetect.js';
 
+async function tryGeminiFallback(systemPrompt, history, question, geminiKey) {
+  if (!geminiKey) return null;
+
+  const historyText = history
+    .map((m) => `${m.role === 'user' ? 'Farmer' : 'Advisor'}: ${m.content}`)
+    .join('\n');
+
+  const prompt = [
+    systemPrompt,
+    historyText ? `Previous conversation:\n${historyText}` : '',
+    `Farmer question: ${question}`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+
+  for (const modelName of ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-latest']) {
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(
+        geminiKey
+      )}`;
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.6, maxOutputTokens: 350 },
+        }),
+        signal: AbortSignal.timeout(15000),
+      });
+      const data = await r.json().catch(() => ({}));
+      const answer = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+      if (r.ok && answer) {
+        return { answer, source: `gemini-fallback:${modelName}` };
+      }
+    } catch {
+      // Try next Gemini model
+    }
+  }
+  return null;
+}
+
 export default async function handler(req, res) {
-  // CORS headers for safe browser access
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -31,15 +71,15 @@ export default async function handler(req, res) {
         ? process.env.GROQ_API_KEY.split(',')[1].trim()
         : '');
 
-    const groqKeys = [apiKey, apiKey2, envKey1, envKey2].filter((k) => k && String(k).trim());
-    if (groqKeys.length === 0) {
+    const groqKeys = [...new Set([apiKey, apiKey2, envKey1, envKey2].filter((k) => k && String(k).trim()))];
+    const geminiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
+
+    if (groqKeys.length === 0 && !geminiKey) {
       return res.status(500).json({
         success: false,
-        error: 'GROQ_API_KEY is not configured in Vercel Environment Variables.',
+        error: 'No AI API key (GROQ_API_KEY or GEMINI_API_KEY) is configured on the server.',
       });
     }
-
-    const groqModel = model || process.env.GROQ_MODEL || 'qwen/qwen3.8-27b';
 
     const resolvedLang =
       detectedLanguage && detectedLanguage.code
@@ -64,45 +104,63 @@ export default async function handler(req, res) {
       { role: 'user', content: String(question).trim() },
     ];
 
+    // Automatic multi-model failover across Groq models so hitting one model's RPD never breaks the app
+    const preferredModel = model || process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+    const groqModels = [...new Set([preferredModel, 'openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'])];
+
     let lastError = null;
-    for (let i = 0; i < groqKeys.length; i++) {
-      try {
-        const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${groqKeys[i]}`,
-          },
-          body: JSON.stringify({
-            model: groqModel,
-            messages,
-            temperature: 0.7,
-            max_tokens: 350,
-          }),
-        });
-
-        const data = await groqRes.json().catch(() => ({}));
-        if (groqRes.ok && data.choices?.[0]?.message?.content) {
-          return res.status(200).json({
-            success: true,
-            answer: data.choices[0].message.content.trim(),
-            source: 'vercel-groq',
-            language: resolvedLang.code,
+    for (const currentKey of groqKeys) {
+      for (const groqModel of groqModels) {
+        try {
+          const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${currentKey}`,
+            },
+            body: JSON.stringify({
+              model: groqModel,
+              messages,
+              temperature: 0.6,
+              max_tokens: 400,
+            }),
+            signal: AbortSignal.timeout(15000),
           });
-        }
 
-        lastError = data.error?.message || `Groq HTTP ${groqRes.status}`;
-        if (groqRes.status === 429 || groqRes.status === 401) {
-          continue;
+          const data = await groqRes.json().catch(() => ({}));
+          const content = data.choices?.[0]?.message?.content?.trim();
+          if (groqRes.ok && content) {
+            return res.status(200).json({
+              success: true,
+              answer: content,
+              source: `vercel-groq:${groqModel}`,
+              language: resolvedLang.code,
+            });
+          }
+
+          lastError = data.error?.message || `Groq HTTP ${groqRes.status} (${groqModel})`;
+          console.warn(`[grok-chat] ${groqModel} failed:`, lastError);
+          if (groqRes.status === 401) break; // Invalid key, move to next key
+        } catch (err) {
+          lastError = err.message;
         }
-      } catch (err) {
-        lastError = err.message;
       }
     }
 
-    return res.status(500).json({
+    // Final failover: Gemini when all Groq models are rate-limited or unavailable
+    const geminiResult = await tryGeminiFallback(systemPrompt, formattedHistory, String(question).trim(), geminiKey);
+    if (geminiResult) {
+      return res.status(200).json({
+        success: true,
+        answer: geminiResult.answer,
+        source: geminiResult.source,
+        language: resolvedLang.code,
+      });
+    }
+
+    return res.status(502).json({
       success: false,
-      error: lastError || 'Unable to generate farming advice right now.',
+      error: lastError || 'Unable to generate farming advice right now. Please try again in a few minutes.',
     });
   } catch (err) {
     return res.status(500).json({

@@ -63,10 +63,10 @@ export const askGrokAI = async (question, language = 'hi', customApiKey = '', hi
   const clientKeys = [apiKey, apiKey2, DEFAULT_GROQ_KEY_1].filter(k => k && k.startsWith('gsk_'));
   if (clientKeys.length === 0) {
     return detectedLang.code === 'hi'
-      ? 'अभी उत्तर नहीं मिल पाया। कृपया Vercel में GROQ_API_KEY सेट करें या थोड़ी देर बाद पुनः प्रयास करें।'
+      ? 'अभी AI सेवा व्यस्त है या दैनिक सीमा पूरी हो गई है। कृपया थोड़ी देर बाद पुनः प्रयास करें।'
       : detectedLang.code === 'sat'
-      ? 'ᱱᱤᱛᱚᱜ ᱞᱟᱹᱱᱟᱹᱭ ᱵᱟᱝ ᱧᱟᱢ ᱞᱮᱱᱟ᱾ ᱫᱟᱭᱟ ᱠᱟᱛᱮ ᱛᱟᱭᱚᱢ ᱛᱮ ᱟᱨᱦᱚᱸ ᱠᱩᱞᱤ ᱢᱮ᱾'
-      : 'Unable to reach the farm advisor right now. Please ensure GROQ_API_KEY is set on the server or try again shortly.';
+      ? 'ᱱᱤᱛᱚᱜ AI ᱥᱮᱵᱟ ᱵᱤᱡᱤ ᱢᱮᱱᱟᱜ-ᱟ᱾ ᱫᱟᱭᱟ ᱠᱟᱛᱮ ᱛᱟᱭᱚᱢ ᱛᱮ ᱟᱨᱦᱚᱸ ᱠᱩᱞᱤ ᱢᱮ᱾'
+      : 'The farm advisor is temporarily busy or has reached its rate limit. Please try again shortly.';
   }
 
   const systemPrompt = buildSameLanguageSystemPrompt(detectedLang);

@@ -29,31 +29,69 @@ export function buildGlossaryPromptSnippet(limit = 30) {
   return terms.map((t) => `${t.en}=${t.hi}=${t.kru}`).join(', ');
 }
 
-async function callGroqChat(messages, cfg, maxTokens = 350) {
-  if (!cfg.groqKey) {
-    throw new Error('GROQ_API_KEY is not configured for Kurukh agricultural advisor.');
+async function callGroqChat(messages, cfg, maxTokens = 400) {
+  const models = [...new Set([cfg.groqModel, 'openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'].filter(Boolean))];
+  let lastError = null;
+
+  if (cfg.groqKey) {
+    for (const model of models) {
+      try {
+        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${cfg.groqKey}`,
+          },
+          body: JSON.stringify({
+            model,
+            messages,
+            temperature: 0.5,
+            max_tokens: maxTokens,
+          }),
+          signal: AbortSignal.timeout(15000),
+        });
+
+        const data = await res.json().catch(() => ({}));
+        const content = data.choices?.[0]?.message?.content?.trim();
+        if (res.ok && content) {
+          return content;
+        }
+        lastError = data.error?.message || `Groq HTTP ${res.status}`;
+        if (res.status === 401) break;
+      } catch (err) {
+        lastError = err.message;
+      }
+    }
   }
 
-  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${cfg.groqKey}`,
-    },
-    body: JSON.stringify({
-      model: cfg.groqModel,
-      messages,
-      temperature: 0.5,
-      max_tokens: maxTokens,
-    }),
-    signal: AbortSignal.timeout(20000),
-  });
-
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.choices?.[0]?.message?.content) {
-    throw new Error(data.error?.message || `Groq HTTP ${res.status}`);
+  // Gemini fallback when all Groq models hit daily rate limits
+  const geminiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
+  if (geminiKey) {
+    const prompt = messages.map((m) => `${m.role.toUpperCase()}: ${m.content}`).join('\n\n');
+    for (const gm of ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-latest']) {
+      try {
+        const r = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${gm}:generateContent?key=${encodeURIComponent(geminiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { temperature: 0.5, maxOutputTokens: maxTokens },
+            }),
+            signal: AbortSignal.timeout(15000),
+          }
+        );
+        const data = await r.json().catch(() => ({}));
+        const answer = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        if (r.ok && answer) return answer;
+      } catch {
+        // Continue to next model
+      }
+    }
   }
-  return data.choices[0].message.content.trim();
+
+  throw new Error(lastError || 'All AI models are temporarily busy. Please try again shortly.');
 }
 
 async function translateHindiToKurukhViaHf(hindiText, cfg) {
